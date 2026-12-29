@@ -220,9 +220,14 @@ $('#bEdit').onclick=()=>{edit=!edit;entFor=null;placing='';sheet(edit||mode=='fl
 // ---------- live location: the phone works this out itself, no server involved
 const GG=new THREE.Group();S.add(GG);let watch=null,gps=null,follow=false,told='';
 {const m=add(new THREE.SphereGeometry(1.6,20,14),new THREE.MeshBasicMaterial({color:'#1a73e8',depthTest:false}),GG);m.position.y=1.6;m.renderOrder=6;const c=add(new THREE.CircleGeometry(1,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#1a73e8',transparent:true,opacity:.18,depthWrite:false}),GG);c.position.y=.25;GG.visible=false}
-const once=(k,m)=>{if(told!=k){told=k;say(m,7000)}},stopGps=()=>{if(watch!=null)navigator.geolocation.clearWatch(watch);watch=gps=null;follow=false;told='';GG.visible=false;if(start?.gps)start=null;$('#bGps').setAttribute('aria-pressed',false)};
+// distance from a point to the hospital grounds, 0 inside, and the nearest point on the edge
+const toSite=p=>{let d=1/0,q=p,ins=false;site.forEach((a,i)=>{const b=site[(i+1)%site.length],x=b[0]-a[0],z=b[1]-a[1],k=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*z)/(x*x+z*z))),c=[a[0]+x*k,a[1]+z*k],l=Math.hypot(p[0]-c[0],p[1]-c[1]);if(l<d){d=l;q=c}if((a[1]>p[1])!=(b[1]>p[1])&&p[0]<x*(p[1]-a[1])/z+a[0])ins=!ins});return ins?{d:0,p}:{d,p:q}};
+const once=(k,m,ms=7000)=>{if(told!=k){told=k;say(m,ms)}},stopGps=()=>{if(watch!=null)navigator.geolocation.clearWatch(watch);watch=gps=null;follow=false;told='';GG.visible=false;if(start?.gps)start=null;$('#bGps').setAttribute('aria-pressed',false)};
 function fix(g){const p=xz([g.coords.latitude,g.coords.longitude]),acc=Math.round(g.coords.accuracy),first=!gps;
- if(cell(...p)<0){const d=Math.hypot(...p);gps=null;GG.visible=false;if(start?.gps)start=null;setLabels();once('far','Location works. You are '+(d>950?(d/1000).toFixed(1)+' km':Math.round(d/10)*10+' m')+' from the hospital, so live tracking starts when you get there.');return}
+ const e=toSite(p),far=e.d-acc>100,dist=m=>m>950?(m/1000).toFixed(1)+' km':Math.max(10,Math.round(m/10)*10)+' m';
+ if(far){gps=null;GG.visible=false;if(start?.gps)start=null;setLabels();once('far','Your phone puts you '+dist(e.d)+' from the hospital, accurate to '+dist(acc)+'. If you are at the hospital, that is wrong: step outside and wait a little. The map keeps checking.',12000);return}
+ if(acc>150){if(!gps)once('rough','Your phone only knows roughly where you are, to within '+dist(acc)+'. Still trying. If this stays, turn on Precise Location for your browser in phone settings, and step outside.',12000);return}
+ if(cell(...p)<0){p[0]=e.p[0];p[1]=e.p[1]}
  gps={p,acc,h:g.coords.speed>.5&&Number.isFinite(g.coords.heading)?-g.coords.heading*Math.PI/180:null};if(!start||start.gps)start={name:'You',p,gps:true};GG.position.set(p[0],0,p[1]);GG.children[1].scale.setScalar(Math.max(3,Math.min(acc,80)));GG.visible=true;
  once(acc>35?'weak':'good',acc>35?'Found you, but only to within '+acc+' m. It gets better outdoors.':'Found you, to within '+acc+' m.');
  if(first){if(mode=='in')leave();if(mode=='walk')follow=true;else if(dest)route();else flyTo(...p,80)}else if(mode=='fly'&&dest&&path&&Math.hypot(path[0][0]-p[0],path[0][1]-p[1])>8)calc();
