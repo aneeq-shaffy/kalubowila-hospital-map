@@ -1,0 +1,179 @@
+{
+const $=s=>document.querySelector(s),h=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const FH=3.2,EYE=1.65,KEY='kalubowila-survey';
+const UI=[
+ {q:'Search ward or clinic',none:'Nothing found.',unk:'Not located yet',from:'From',bus:'Bus stop, Hospital Road',way:'Show the way',walk:'Walk it',inside:'Go inside',back:'Back',floor:'Floor',g:'Ground floor',unkl:'We do not know where this is yet. Please ask at the hospital.',chk:'Suggested route. Not yet checked on foot.',noway:'No clear path found from there.',out:'Go outside'},
+ {q:'වාට්ටුව හෝ සායනය සොයන්න',none:'කිසිවක් හමු නොවීය.',unk:'ස්ථානය තවම නැත',from:'ආරම්භය',bus:'බස් නැවතුම, රෝහල පාර',way:'මග පෙන්වන්න',walk:'ඇවිදින්න',inside:'ඇතුළට යන්න',back:'ආපසු',floor:'මහල',g:'බිම් මහල',unkl:'මෙය ඇති තැන තවම නොදනී. කරුණාකර රෝහලෙන් විමසන්න.',chk:'යෝජිත මාර්ගයකි. තවම පරීක්ෂා කර නැත.',noway:'මාර්ගයක් හමු නොවීය.',out:'පිටතට යන්න'},
+ {q:'வார்டு அல்லது கிளினிக்கைத் தேடுங்கள்',none:'எதுவும் கிடைக்கவில்லை.',unk:'இடம் இன்னும் இல்லை',from:'தொடக்கம்',bus:'பேருந்து நிறுத்தம், வைத்தியசாலை வீதி',way:'வழியைக் காட்டு',walk:'நடந்து செல்',inside:'உள்ளே செல்',back:'பின்',floor:'மாடி',g:'தரைத் தளம்',unkl:'இது எங்கே உள்ளது என்று இன்னும் தெரியவில்லை. வைத்தியசாலையில் கேளுங்கள்.',chk:'பரிந்துரைக்கப்பட்ட வழி. இன்னும் சரிபார்க்கப்படவில்லை.',noway:'வழி கிடைக்கவில்லை.',out:'வெளியே செல்'}];
+let lang=0;const t=k=>UI[lang][k];
+// ---------- survey data
+const clean=d=>{const o={at:{},b:{},ent:[],custom:[]},num=Number.isFinite;if(!d||typeof d!='object')return o;
+ for(const[k,v]of Object.entries(d.at||{}))if(v&&typeof v.b=='string'){o.at[k]={b:v.b,f:Math.min(20,Math.max(0,v.f|0))};if(num(v.x)&&num(v.z)){o.at[k].x=v.x;o.at[k].z=v.z}}
+ for(const[k,v]of Object.entries(d.b||{}))if(v)o.b[k]={name:String(v.name||'').slice(0,80),floors:Math.min(20,Math.max(0,v.floors|0))};
+ for(const e of Array.isArray(d.ent)?d.ent:[])if(e&&num(e.x)&&num(e.z))o.ent.push({b:String(e.b),x:e.x,z:e.z});
+ for(const c of Array.isArray(d.custom)?d.custom:[])if(c&&c.id&&c.name)o.custom.push({id:String(c.id),name:String(c.name).slice(0,80)});return o};
+let D,undo=[];try{D=clean(JSON.parse(localStorage.getItem(KEY))||window.SURVEY)}catch{D=clean(window.SURVEY)}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch{say('This browser is not saving. Export your survey before closing.')}};
+const change=f=>{undo.push(JSON.stringify(D));f();save();rebuild();render()};
+const places=()=>PLACES.concat(D.custom.map(c=>({id:c.id,cat:'service',note:'',names:[c.name,c.name,c.name],subs:['','','']})));
+const fl=f=>f?t('floor')+' '+f:t('g');
+let msgT;const say=m=>{const e=$('#msg');e.textContent=m;e.hidden=false;clearTimeout(msgT);msgT=setTimeout(()=>e.hidden=true,4200)};
+// ---------- geometry
+const [la0,lo0]=[6.8677,79.8762],KX=111320*Math.cos(la0*Math.PI/180),KZ=110574;
+const xz=p=>[(p[1]-lo0)*KX,-(p[0]-la0)*KZ];
+const ring=s=>{const r=s.map(xz),a=r[0],b=r[r.length-1];if(Math.hypot(a[0]-b[0],a[1]-b[1])<.05)r.pop();return r};
+const inP=(x,z,P)=>{let r=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>z)!=(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])r=!r}return r};
+const segD=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],k=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-k*dx,z-a[1]-k*dz)};
+const edgeD=(x,z,P)=>{let m=1e9;for(let i=0;i<P.length;i++)m=Math.min(m,segD(x,z,P[i],P[(i+1)%P.length]));return m};
+const box=P=>{const X=P.map(p=>p[0]),Z=P.map(p=>p[1]);return[Math.min(...X),Math.min(...Z),Math.max(...X),Math.max(...Z)]};
+const site=ring(BASE.site),B=BASE.buildings.map(b=>({id:b.id,roof:b.roof,P:ring(b.shape)}));
+for(const b of B){b.bb=box(b.P);let best=-1;const[x0,z0,x1,z1]=b.bb;for(let i=1;i<16;i++)for(let j=1;j<16;j++){const x=x0+(x1-x0)*i/16,z=z0+(z1-z0)*j/16;if(inP(x,z,b.P)){const d=edgeD(x,z,b.P);if(d>best){best=d;b.c=[x,z]}}}if(!b.c)b.c=b.P[0]}
+const byId=Object.fromEntries(B.map(b=>[b.id,b])),others=BASE.others.map(ring),roads=BASE.roads.map(r=>({...r,p:r.pts.map(xz),w:{primary:10,tertiary:7.5,residential:5.5}[r.kind]||4.5}));
+const bus=BASE.busStops[0]?xz(BASE.busStops[0]):[0,120];
+const bname=b=>D.b[b.id]?.name||'Building '+b.id.slice(1);
+// ---------- walking grid
+const G=1.5,sb=box(site),gx=sb[0]-45,gz=sb[1]-45,nx=Math.ceil((sb[2]-sb[0]+90)/G),nz=Math.ceil((sb[3]-sb[1]+90)/G);
+const own=new Int16Array(nx*nz).fill(-1),road=new Uint8Array(nx*nz),ins=new Uint8Array(nx*nz);
+const cell=(x,z)=>{const i=Math.floor((x-gx)/G),j=Math.floor((z-gz)/G);return i<0||j<0||i>=nx||j>=nz?-1:j*nx+i},ctr=c=>[gx+(c%nx+.5)*G,gz+(Math.floor(c/nx)+.5)*G];
+const paint=(P,f)=>{const[a,b,c,d]=box(P);for(let z=Math.max(b,gz);z<=d+G;z+=G)for(let x=Math.max(a,gx);x<=c+G;x+=G){const k=cell(x,z);if(k<0)continue;const[u,v]=ctr(k);if(inP(u,v,P))f(k)}};
+paint(site,k=>ins[k]=1);others.forEach(P=>paint(P,k=>own[k]=9999));B.forEach((b,i)=>b.roof||paint(b.P,k=>own[k]=i));
+for(const r of roads)for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1]));for(let s=0;s<=n;s++)for(let o=-2;o<=2;o++)for(let u=-2;u<=2;u++){const k=cell(a[0]+(b[0]-a[0])*s/(n||1)+o*r.w/4.5,a[1]+(b[1]-a[1])*s/(n||1)+u*r.w/4.5);if(k>=0&&own[k]<0)road[k]=1}}
+const free=k=>k>=0&&own[k]<0&&(ins[k]||road[k]);
+const nearFree=(x,z)=>{let best=-1,m=1e9;for(let k=0;k<nx*nz;k++)if(free(k)){const[u,v]=ctr(k),d=(u-x)**2+(v-z)**2;if(d<m){m=d;best=k}}return best};
+function findPath(from,b){
+ const s=nearFree(...from),bi=B.indexOf(b),ents=D.ent.filter(e=>e.b==b.id).map(e=>nearFree(e.x,e.z)),dist=new Float64Array(nx*nz).fill(1e9),prev=new Int32Array(nx*nz).fill(-1),H=[[0,s]];dist[s]=0;
+ const goal=k=>{if(ents.length)return ents.includes(k);if(b.roof){const[x,z]=ctr(k);return Math.hypot(x-b.c[0],z-b.c[1])<3}return own[k-1]==bi||own[k+1]==bi||own[k-nx]==bi||own[k+nx]==bi};
+ while(H.length){const top=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){let c=2*i+1;if(c>=H.length)break;if(c+1<H.length&&H[c+1][0]<H[c][0])c++;if(H[c][0]>=H[i][0])break;[H[c],H[i]]=[H[i],H[c]];i=c}}
+  const[d,k]=top;if(d>dist[k])continue;
+  if(goal(k)){let p=[];for(let c=k;c>=0;c=prev[c])p.unshift(ctr(c));for(let n=0;n<4;n++)p=p.map((q,i)=>i&&i<p.length-1?[(p[i-1][0]+2*q[0]+p[i+1][0])/4,(p[i-1][1]+2*q[1]+p[i+1][1])/4]:q);return p}
+  const x=k%nx;for(let dz=-1;dz<2;dz++)for(let dx=-1;dx<2;dx++){if(!dx&&!dz||x+dx<0||x+dx>=nx)continue;const n=k+dz*nx+dx;if(n<0||n>=nx*nz||!free(n))continue;if(dx&&dz&&(!free(k+dx)||!free(k+dz*nx)))continue;if(ins[n]!=ins[k]&&!road[n])continue;
+   const e=d+Math.hypot(dx,dz)*(road[n]?1:1.7);if(e<dist[n]-1e-4){dist[n]=e;prev[n]=k;H.push([e,n]);let i=H.length-1;while(i&&H[(i-1)>>1][0]>H[i][0]){const q=(i-1)>>1;[H[q],H[i]]=[H[i],H[q]];i=q}}}}
+ return null}
+// ---------- scene
+let R;try{R=new THREE.WebGLRenderer({canvas:$('#c'),antialias:true})}catch{$('#body').innerHTML='<p class="warn">This browser cannot show 3D. Try another browser or update this one.</p>';throw new Error('WebGL unavailable')}
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
+const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,1,.15,1600);S.background=new THREE.Color('#a9dcf2');S.fog=new THREE.Fog('#bfe5f3',300,900);
+S.add(new THREE.HemisphereLight('#e9f7ff','#b9a98a',.62));const sun=new THREE.DirectionalLight('#fff0d2',.58);sun.position.set(-160,230,120);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);sun.shadow.normalBias=.4;Object.assign(sun.shadow.camera,{left:-210,right:210,top:210,bottom:-210,near:10,far:620});S.add(sun);
+const mat=(c,o={})=>new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide,...o});
+const add=(g,m,p=S)=>{const o=new THREE.Mesh(g,m);p.add(o);return o};
+const geo=(v,uv)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));if(uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g};
+const cap=(v,P,y)=>{const c=P.map(p=>new THREE.Vector2(p[0],-p[1]));if(THREE.ShapeUtils.isClockWise(c)){c.reverse()}for(const f of THREE.ShapeUtils.triangulateShape(c,[]))for(const i of f)v.push(c[i].x,y,-c[i].y)};
+const walls=(v,uv,P,y0,y1)=>{for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],l=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/3)),k=(y1-y0)/FH;v.push(a[0],y0,a[1],b[0],y0,b[1],b[0],y1,b[1],a[0],y0,a[1],b[0],y1,b[1],a[0],y1,a[1]);uv&&uv.push(0,0,l,0,l,k,0,0,l,k,0,k)}};
+const flat=(P,y,c)=>{const v=[];cap(v,P,y);const m=add(geo(v),mat(c));m.receiveShadow=true;return m};
+flat([[-900,-900],[900,-900],[900,900],[-900,900]],-.1,'#b9cf9b');flat(site,.02,'#efe5cd');
+{const v=[];const dot=(p,r,y)=>{for(let i=0;i<12;i++){const a=i*Math.PI/6,b=a+Math.PI/6;v.push(p[0],y,p[1],p[0]+Math.cos(b)*r,y,p[1]+Math.sin(b)*r,p[0]+Math.cos(a)*r,y,p[1]+Math.sin(a)*r)}};
+for(const r of roads){r.p.forEach(p=>dot(p,r.w/2,.08));for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ox=-(b[1]-a[1])/l*r.w/2,oz=(b[0]-a[0])/l*r.w/2,A=[a[0]+ox,.08,a[1]+oz],E=[a[0]-ox,.08,a[1]-oz],C=[b[0]+ox,.08,b[1]+oz],F=[b[0]-ox,.08,b[1]-oz];v.push(...A,...C,...E,...C,...F,...E)}}
+const g=geo(v);g.setAttribute('normal',new THREE.Float32BufferAttribute(v.map((_,i)=>i%3==1?1:0),3));add(g,mat('#87939a')).receiveShadow=true}
+{const v=[],w=[];others.forEach((P,i)=>{const y=4+i*7%4;walls(v,null,P,0,y);cap(w,P,y)});let m=add(geo(v),mat('#d9dcd2'));m.castShadow=m.receiveShadow=true;m=add(geo(w),mat('#c4c8bd'));m.castShadow=m.receiveShadow=true}
+const tex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,128,128);x.fillStyle='#d5d8d2';x.fillRect(0,0,128,8);x.fillStyle='#5f8ea0';x.fillRect(28,34,72,50);x.fillStyle='#8fbccb';x.beginPath();x.moveTo(28,34);x.lineTo(74,34);x.lineTo(40,84);x.lineTo(28,84);x.fill();x.fillStyle='#fff';x.fillRect(62,34,4,50);x.fillStyle='#bfc5bf';x.fillRect(24,84,80,5);const q=new THREE.CanvasTexture(c);q.wrapS=q.wrapT=THREE.RepeatWrapping;q.anisotropy=4;return q})();
+// ---------- buildings (rebuilt when survey data changes)
+let mode='fly',sel=null,dest=null,start=null,edit=false,path=null,cur=null,floor=0,tour=null,entFor=null,placing='',inside=null,labels=[],filter='';
+const BG=new THREE.Group(),PG=new THREE.Group(),IG=new THREE.Group();S.add(BG,PG,IG);
+const drop=g=>{for(const o of [...g.children]){g.remove(o);o.geometry?.dispose();o.material?.dispose?.()}};
+const known=b=>D.b[b.id]?.name||Object.values(D.at).some(a=>a.b==b.id);
+const hgt=b=>b.roof?3.4:(D.b[b.id]?.floors||2)*FH;
+function rebuild(){drop(BG);
+ for(const b of B){const y=hgt(b),on=sel==b||dest&&D.at[dest.id]?.b==b.id,v=[],uv=[],w=[],hide=mode=='in'&&cur==b;
+  if(b.roof){cap(w,b.P,y);const m=add(geo(w),mat('#7fb2bd',{transparent:true,opacity:.7}),BG);m.userData.b=b;b.y=y;continue}
+  walls(v,uv,b.P,0,y);cap(w,b.P,y);const col=on?'#ff8d73':known(b)?'#8fd3cc':'#fdf8ec';
+  for(const m of[add(geo(v,uv),mat(col,{map:tex}),BG),add(geo(w),mat(on?'#e5341f':known(b)?'#0a7f86':'#c9654a'),BG)]){m.castShadow=m.receiveShadow=true;m.userData.b=b;m.visible=!hide}b.y=y}
+ for(const e of D.ent){const m=add(new THREE.ConeGeometry(.8,1.8,12),mat('#ffb300'),BG);m.rotation.x=Math.PI;m.position.set(e.x,3.2,e.z)}
+ R.shadowMap.needsUpdate=true;interior();setLabels()}
+function interior(){drop(IG);if(mode!='in')return;const y=floor*FH,b=cur,q=(a,z,m)=>{const v=[];walls(v,null,b.P,y+a,y+z);return add(geo(v),m,IG)};
+ let v=[];cap(v,b.P,y+.12);add(geo(v),mat('#dfe7e3'),IG).userData.floor=1;v=[];cap(v,b.P,y+FH-.02);add(geo(v),mat('#ffffff',{emissive:'#8a8f8c'}),IG);
+ q(0,.95,mat('#8fc7c2',{emissive:'#16302e'}));q(.95,2.3,mat('#cfeef7',{transparent:true,opacity:.22,depthWrite:false}));q(2.3,FH,mat('#f4f3ea',{emissive:'#33332f'}));
+ const post=[];b.P.forEach((a,i)=>{const c=b.P[(i+1)%b.P.length],n=Math.max(1,Math.round(Math.hypot(c[0]-a[0],c[1]-a[1])/3));for(let k=0;k<n;k++)post.push([a[0]+(c[0]-a[0])*k/n,a[1]+(c[1]-a[1])*k/n])});
+ const im=new THREE.InstancedMesh(new THREE.BoxGeometry(.14,FH,.14),mat('#f4f3ea'),post.length),M=new THREE.Matrix4();post.forEach((p,i)=>im.setMatrixAt(i,M.makeTranslation(p[0],y+FH/2,p[1])));IG.add(im);
+ for(const[id,a]of Object.entries(D.at))if(a.b==b.id&&a.f==floor&&a.x!=null){const m=add(new THREE.CylinderGeometry(.45,.45,.12,24),mat(dest?.id==id?'#e5341f':'#0a7f86'),IG);m.position.set(a.x,y+.2,a.z)}}
+// ---------- labels
+const LB=$('#labels');
+function setLabels(){labels=[];const L=(txt,x,y,z,cls='',far=1e9)=>labels.push({txt,p:new THREE.Vector3(x,y,z),cls,far});
+ if(mode=='in'){for(const p of places()){const a=D.at[p.id];if(a?.b==cur.id&&a.f==floor&&a.x!=null)L(p.names[lang],a.x,floor*FH+1.9,a.z,dest?.id==p.id?'end':'')}}
+ else{const seen={};for(const r of roads)if(r.name&&!seen[r.name]&&['Hospital Road','De Silva Road','Sri Sunandarama Road'].includes(r.name)){let c=r.p[0];for(const p of r.p)if(Math.hypot(p[0],p[1])<Math.hypot(c[0],c[1]))c=p;seen[r.name]=1;L(r.name,c[0],1,c[1],'road',500)}
+  for(const b of B){const n=D.b[b.id]?.name,ps=places().filter(p=>D.at[p.id]?.b==b.id),on=dest&&D.at[dest.id]?.b==b.id;if(on)L(dest.names[lang]+', '+fl(D.at[dest.id].f),b.c[0],b.y+3,b.c[1],'end');else if(n||ps.length)L(n||ps.slice(0,2).map(p=>p.names[lang]).join(', ')+(ps.length>2?' +'+(ps.length-2):''),b.c[0],b.y+2,b.c[1],'',mode=='walk'?70:600);else if((edit||sel==b)&&!b.roof)L(b.id,b.c[0],b.y+1,b.c[1],'id',mode=='walk'?45:420)}
+  L(start?start.name:t('bus'),...(start?[start.p[0],2.5,start.p[1]]:[bus[0],2.5,bus[1]]),'start')}
+ LB.innerHTML=labels.map(l=>`<div class="lb ${l.cls}">${h(l.txt)}</div>`).join('');labels.forEach((l,i)=>l.e=LB.children[i])}
+const V=new THREE.Vector3();function drawLabels(){const w=innerWidth,H=innerHeight;for(const l of labels){V.copy(l.p);const d=V.distanceTo(cam.position);V.project(cam);const ok=V.z<1&&Math.abs(V.x)<1.1&&Math.abs(V.y)<1.1&&d<l.far;l.e.style.visibility=ok?'':'hidden';if(ok)l.e.style.transform=`translate(${((V.x+1)*w/2).toFixed(1)}px,${((1-V.y)*H/2).toFixed(1)}px) translate(-50%,-100%)`}}
+// ---------- camera and movement
+const orb=new THREE.MapControls(cam,$('#c'));Object.assign(orb,{enableDamping:true,dampingFactor:.09,maxPolarAngle:1.45,minDistance:18,maxDistance:480});
+let yaw=0,pitch=0,joy=[0,0],fly=null;const keys={},pos=new THREE.Vector3();
+const flyTo=(x,z,d=120)=>{fly={a:cam.position.clone(),b:orb.target.clone(),c:new THREE.Vector3(x-d*.35,d*.75,z+d*.75),d:new THREE.Vector3(x,0,z),t:0};if(matchMedia('(prefers-reduced-motion:reduce)').matches)fly.t=.999};
+const home=()=>{const f=innerWidth<760?1.25:1;flyTo(0,10,215*f)};
+function setMode(m){mode=m;tour=null;orb.enabled=m=='fly';$('#stick').hidden=m=='fly';$('#bFly').setAttribute('aria-pressed',m=='fly');$('#bWalk').setAttribute('aria-pressed',m!='fly');cam.fov=m=='fly'?50:68;cam.updateProjectionMatrix();if(m!='fly'){fly=null;$('#c').focus({preventScroll:true})}if(m!='fly'&&innerWidth<=760)$('#panel').classList.add('min');if(m!='in')cur=null;view();drawPath();rebuild();render()}
+function walkAt(x,z,look){const c=ctr(nearFree(x,z));pos.set(c[0],EYE,c[1]);if(look)yaw=Math.atan2(-(look[0]-c[0]),-(look[1]-c[1]));pitch=0;setMode('walk')}
+function enter(b,f=0){cur=b;floor=f;const a=dest&&D.at[dest.id],q=a?.b==b.id&&a.f==f&&a.x!=null;pos.set(b.c[0],f*FH+EYE,b.c[1]);if(q)yaw=Math.atan2(-(a.x-pos.x),-(a.z-pos.z));else{let m=0;for(const p of b.P){const d=Math.hypot(p[0]-pos.x,p[1]-pos.z);if(d>m){m=d;yaw=Math.atan2(-(p[0]-pos.x),-(p[1]-pos.z))}}}pitch=-.08;sel=b;setMode('in')}
+const front=b=>{const p=findPath(bus,b);walkAt(...(p?p[Math.max(0,p.length-9)]:b.c),b.c)};
+function leave(){front(cur)}
+const blocked=(x,z)=>{if(mode=='in')return!inP(x,z,cur.P)||edgeD(x,z,cur.P)<.35;for(const b of B)if(!b.roof&&x>b.bb[0]-1&&x<b.bb[2]+1&&z>b.bb[1]-1&&z<b.bb[3]+1&&(inP(x,z,b.P)||edgeD(x,z,b.P)<.4))return true;const k=cell(x,z);return k<0||own[k]==9999};
+// ---------- pointer
+const cv=$('#c'),ray=new THREE.Raycaster();let dn=null;
+cv.addEventListener('pointerdown',e=>{if(!e.isPrimary){dn=null;return}dn={x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,m:0};fly=null;if(mode!='fly'){cv.setPointerCapture(e.pointerId);tour=null}});
+cv.addEventListener('pointermove',e=>{if(!dn||!e.isPrimary)return;dn.m=Math.max(dn.m,Math.hypot(e.clientX-dn.x,e.clientY-dn.y));if(mode!='fly'){yaw+=(e.clientX-dn.lx)*.0045;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-dn.ly)*.0045))}dn.lx=e.clientX;dn.ly=e.clientY});
+cv.addEventListener('pointerup',e=>{const d=dn;dn=null;if(!d||d.m>7||!e.isPrimary)return;ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam);
+ if(mode=='in'){if(!edit||!placing)return;const q=ray.intersectObjects(IG.children).find(i=>i.object.userData.floor);if(q){const id=placing;change(()=>D.at[id]={b:cur.id,f:floor,x:+q.point.x.toFixed(2),z:+q.point.z.toFixed(2)});say('Placed. Tap again to move it.')}return}
+ if(entFor){const p=ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),new THREE.Vector3());if(p){const c=ctr(nearFree(p.x,p.z)),b=entFor;entFor=null;change(()=>D.ent.push({b:b.id,x:c[0],z:c[1]}));say('Entrance marked.')}return}
+ const q=ray.intersectObjects(BG.children).find(i=>i.object.userData.b);sel=q?q.object.userData.b:null;if(sel){dest=null;clearPath()}rebuild();render();if(sel)$('#panel').classList.remove('min')});
+addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;keys[e.code]=1;if(mode!='fly'&&/^(Arrow|Space)/.test(e.code)&&e.target==cv)e.preventDefault()});addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+const st=$('#stick'),knob=st.firstElementChild,jm=e=>{const r=st.getBoundingClientRect();let x=(e.clientX-r.left-58)/42,y=(e.clientY-r.top-58)/42,l=Math.hypot(x,y);if(l>1){x/=l;y/=l}joy=[x,y];knob.style.transform=`translate(${x*34}px,${y*34}px)`},j0=()=>{joy=[0,0];knob.style.transform=''};
+st.addEventListener('pointerdown',e=>{st.setPointerCapture(e.pointerId);tour=null;jm(e)});st.addEventListener('pointermove',e=>{if(st.hasPointerCapture(e.pointerId))jm(e)});st.addEventListener('pointerup',j0);st.addEventListener('pointercancel',j0);
+// ---------- route
+const from=()=>start?start.p:bus;
+function clearPath(){path=null;tour=null;drop(PG)}
+function drawPath(){drop(PG);if(!path||path.length<2)return;const m=add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path.map(p=>new THREE.Vector3(p[0],.3,p[1]))),path.length*2,mode=='fly'?.75:.22,8),new THREE.MeshBasicMaterial({color:'#e5341f'}),PG);m.scale.y=.5}
+function route(){clearPath();const a=dest&&D.at[dest.id],b=a&&byId[a.b];if(!b)return;path=findPath(from(),b);if(!path){say(t('noway'));return}
+ drawPath();
+ let l=0;for(let i=1;i<path.length;i++)l+=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);path.len=l;
+ const x=(from()[0]+b.c[0])/2,z=(from()[1]+b.c[1])/2;if(mode!='fly')setMode('fly');flyTo(x,z,Math.max(90,l*.95))}
+// ---------- panel
+const body=$('#body');
+function opts(){return places().map(p=>`<option value="${h(p.id)}"${placing==p.id?' selected':''}>${h(p.names[0])}${p.subs[0]?' ('+h(p.subs[0])+')':''}${D.at[p.id]?' - placed':''}</option>`).join('')}
+function here(b,f){return places().filter(p=>D.at[p.id]?.b==b.id&&(f==null||D.at[p.id].f==f)).map(p=>`<button class="item" data-a="${edit?'unplace':'open'}" data-v="${h(p.id)}"><span>${h(p.names[lang])}<small>${h(p.subs[lang])}</small></span><i>${edit?'Remove':h(fl(D.at[p.id].f))}</i></button>`).join('')}
+function render(){let o='';$('#q').placeholder=t('q');$('#q').setAttribute('aria-label',t('q'));$('#bEdit').setAttribute('aria-pressed',edit);
+ if(mode=='in'){const n=D.b[cur.id]?.floors||1;o=`<h2>${h(bname(cur))}, ${h(fl(floor))}</h2><p class="warn">No floor plan yet. The outer wall shape comes from the map. Rooms, corridors and stairs are not drawn.</p><div class="row"><button data-a="up" ${floor>=n-1?'disabled':''}>Up</button><button data-a="down" ${floor?'':'disabled'}>Down</button><button class="go" data-a="leave">${t('out')}</button></div>`;
+  if(edit)o+=`<label for="pl" class="s">Choose a ward, then tap the floor where it is</label><div class="row"><select id="pl"><option value="">Choose</option>${opts()}</select></div>`;o+=here(cur,floor)}
+ else if(dest&&!filter){const a=D.at[dest.id];o=`<div class="row"><button data-a="back">${t('back')}</button></div><h2>${h(dest.names[lang])}</h2><p class="s">${h(dest.subs[lang])}</p>`;if(dest.note)o+=`<p class="warn">${h(dest.note)}</p>`;
+  if(!a)o+=`<p class="warn">${t('unkl')}</p>`;else{o+=`<p>${h(bname(byId[a.b]))}, ${h(fl(a.f))}</p><p class="s">${t('from')}: ${h(start?start.name:t('bus'))}</p>`;if(path)o+=`<p><b>${Math.round(path.len/10)*10} m</b> <span class="s">${t('chk')}</span></p>`;o+=`<div class="row"><button class="go" data-a="${path?'tour':'route'}">${t(path?'walk':'way')}</button>${byId[a.b].roof?'':`<button data-a="goin">${t('inside')}</button>`}</div>`}}
+ else if(sel&&!filter){const b=sel,i=D.b[b.id]||{};o=`<div class="row"><button data-a="back">${t('back')}</button></div><h2>${h(bname(b))}</h2>`;
+  if(b.roof)o+='<p class="s">Covered walkway or open roof.</p>';
+  else if(edit)o+=`<label for="bn" class="s">Name on the sign</label><div class="row"><input id="bn" value="${h(i.name)}" placeholder="Building name"></div><label for="bf" class="s">Number of floors, counting ground</label><div class="row"><input id="bf" type="number" min="1" max="20" value="${i.floors||''}" placeholder="Not checked"></div><label for="pl" class="s">Ward or service in this building</label><div class="row"><select id="pl"><option value="">Choose</option>${opts()}</select></div><div class="row"><select id="pf" class="g" style="width:auto" aria-label="Floor">${Array.from({length:i.floors||1},(_,f)=>`<option value="${f}">${f?'Floor '+f:'Ground floor'}</option>`).join('')}</select><button data-a="place">Add</button></div><div class="row"><button data-a="ent">Mark an entrance</button></div>`;
+  else o+=`<p class="s">${i.floors?i.floors+' floors.':'Height is a guess. Floors not checked yet.'}</p>`;
+  if(!b.roof)o+=`<div class="row"><button class="go" data-a="goin">${t('inside')}</button><button data-a="start">Start from here</button></div>`;o+=here(b)}
+ else{if(edit&&!filter){const n=Object.keys(D.at).length;o=`<h2>Survey</h2><p class="s">${n} of ${places().length} places located. Tap a building to name it and add its wards. Saved in this browser only, so export often.</p><div class="row"><button data-a="undo" ${undo.length?'':'disabled'}>Undo</button><button data-a="export">Export</button><button data-a="import">Import</button></div><div class="row" style="flex-wrap:nowrap"><input id="cn" aria-label="New place name" placeholder="New place, e.g. Canteen"><button data-a="custom">Add</button></div>`}
+  const w=filter.toLowerCase().split(/\s+/).filter(Boolean),l=places().filter(p=>{const s=(p.names.join(' ')+' '+p.subs.join(' ')).toLowerCase();return w.every(k=>/^\d+$/.test(k)?new RegExp('(^|\\D)0*'+(+k)+'(?!\\d)').test(s):s.includes(k))});
+  o+=l.map(p=>`<button class="item" data-a="open" data-v="${h(p.id)}"><span>${h(p.names[lang])}<small>${h(p.subs[lang])}</small></span><i class="${D.at[p.id]?'ok':''}">${D.at[p.id]?h(fl(D.at[p.id].f)):t('unk')}</i></button>`).join('')||`<p>${t('none')}</p>`}
+ body.innerHTML=o;document.documentElement.style.setProperty('--ph',$('#panel').offsetHeight+'px');nearKey=''}
+const act={
+ open(v){dest=places().find(p=>p.id==v);sel=null;filter='';$('#q').value='';clearPath();if(D.at[v])route();rebuild();render()},
+ back(){dest=sel=null;clearPath();rebuild();render()},route(){route();render()},
+ tour(){if(!path)return;walkAt(...path[0],path[Math.min(4,path.length-1)]);pos.set(path[0][0],EYE,path[0][1]);tour={i:0};$('#panel').classList.add('min');render()},
+ goin(){const a=dest&&D.at[dest.id];enter(a?byId[a.b]:sel,a?a.f:0)},leave,up(){enter(cur,floor+1)},down(){enter(cur,floor-1)},
+ start(){const c=ctr(nearFree(...sel.c));start={name:bname(sel),p:c};sel=null;setLabels();rebuild();render();say('Start point set.')},
+ place(){const v=$('#pl').value,f=+$('#pf').value;if(v){placing='';change(()=>D.at[v]={b:sel.id,f})}else say('Choose a ward or service first.')},unplace(v){change(()=>delete D.at[v])},
+ ent(){entFor=sel;say('Now tap the ground at the entrance.')},undo(){if(undo.length){D=clean(JSON.parse(undo.pop()));save();rebuild();render()}},
+ custom(){const n=$('#cn').value.trim();if(n)change(()=>D.custom.push({id:'c'+Date.now(),name:n}))},
+ export(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,1)],{type:'application/json'}));a.download='hospital-survey.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)},import(){$('#file').click()}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act[b.dataset.a](b.dataset.v)});
+body.addEventListener('change',e=>{const i=e.target.id;if(i=='bn'||i=='bf'){const n=$('#bn').value.trim(),f=+$('#bf').value||0;change(()=>D.b[sel.id]={name:n,floors:Math.min(20,Math.max(0,f|0))})}if(i=='pl')placing=e.target.value});
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!d.at)throw 0;change(()=>D=clean(d));say('Survey loaded.')}catch{say('That file is not a survey export.')}};
+$('#q').oninput=e=>{filter=e.target.value.trim();$('#panel').classList.remove('min');if(mode=='in'&&filter)setMode('fly');render()};$('#lang').onchange=e=>{lang=+e.target.value;document.documentElement.lang=['en','si','ta'][lang];setLabels();render()};
+$('#head').onclick=e=>{if(!e.target.closest('input,select')){$('#panel').classList.toggle('min');render()}};
+$('#bFly').onclick=()=>{setMode('fly');home()};$('#bWalk').onclick=()=>{if(mode=='in')return leave();if(sel)front(sel);else walkAt(...from(),[0,0]);$('#panel').classList.add('min');render()};
+$('#bEdit').onclick=()=>{edit=!edit;entFor=null;placing='';$('#panel').classList.remove('min');rebuild();render()};
+$('#bGps').onclick=()=>{if(!navigator.geolocation)return say('Location is not available here.');say('Finding you...');navigator.geolocation.getCurrentPosition(g=>{const p=xz([g.coords.latitude,g.coords.longitude]);if(cell(...p)<0)return say('You are not at the hospital right now.');start={name:'You, within '+Math.round(g.coords.accuracy)+' m',p};if(dest)route();setLabels();render();if(!dest){setMode('fly');flyTo(...p,80)}},()=>say('Could not get your location.'),{enableHighAccuracy:true,timeout:12000})};
+// ---------- loop
+let nearKey='';function nearBtn(){let b=null;if(mode=='walk'&&!tour){let m=5;for(const q of B)if(!q.roof&&pos.x>q.bb[0]-5&&pos.x<q.bb[2]+5&&pos.z>q.bb[1]-5&&pos.z<q.bb[3]+5){const d=edgeD(pos.x,pos.z,q.P);if(d<m){m=d;b=q}}}
+ const k=mode+(b?.id||'')+lang;if(k==nearKey)return;nearKey=k;const n=$('#near');n.innerHTML=b?`<button class="go">${h(t('inside'))}: ${h(bname(b))}</button>`:mode=='in'?`<button class="go">${h(t('out'))}</button>`:'';const q=n.firstElementChild;if(q)q.onclick=()=>b?enter(b,dest&&D.at[dest.id]?.b==b.id?D.at[dest.id].f:0):leave()}
+function view(){const w=innerWidth,H=innerHeight;cam.aspect=w/H;cam.setViewOffset(w,H,w>760?-185:0,w>760?0:mode=='fly'?H*.2:H*.06,w,H)}
+function size(){R.setSize(innerWidth,innerHeight,false);view();document.documentElement.style.setProperty('--ph',$('#panel').offsetHeight+'px')}addEventListener('resize',size);
+let last=performance.now();function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1000);last=n;
+ if(mode=='fly'){if(fly){fly.t=Math.min(1,fly.t+dt/1.1);const k=1-(1-fly.t)**3;cam.position.lerpVectors(fly.a,fly.c,k);orb.target.lerpVectors(fly.b,fly.d,k);if(fly.t==1)fly=null}orb.update()}
+ else{let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy[1],s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy[0];yaw+=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*1.9*dt;
+  if(tour&&(f||s))tour=null;
+  if(tour){let go=6*dt;while(go>0&&tour.i<path.length-1){const q=path[tour.i+1],d=Math.hypot(q[0]-pos.x,q[1]-pos.z);if(d<=go){pos.x=q[0];pos.z=q[1];go-=d;tour.i++}else{pos.x+=(q[0]-pos.x)/d*go;pos.z+=(q[1]-pos.z)/d*go;go=0}}
+   const done=tour.i>=path.length-1,b=byId[D.at[dest.id]?.b],q=done&&b?b.c:path[Math.min(path.length-1,tour.i+5)];let a=Math.atan2(-(q[0]-pos.x),-(q[1]-pos.z))-yaw;a=Math.atan2(Math.sin(a),Math.cos(a));yaw+=a*Math.min(1,dt*3);if(done&&Math.abs(a)<.05)tour=null}
+  else if(f||s){const l=Math.max(1,Math.hypot(f,s)),v=(mode=='in'?3.2:6)*(keys.ShiftLeft?2:1)*dt/l,dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*v,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*v,stuck=blocked(pos.x,pos.z);if(stuck||!blocked(pos.x+dx,pos.z))pos.x+=dx;if(stuck||!blocked(pos.x,pos.z+dz))pos.z+=dz}
+  cam.position.copy(pos);cam.rotation.set(pitch,yaw,0,'YXZ')}
+ nearBtn();R.render(S,cam);drawLabels()}
+cam.position.set(-150,260,330);orb.target.set(0,0,0);size();setMode('fly');home();requestAnimationFrame(loop);
+window.MAP={B,findPath,get D(){return D},get mode(){return mode},get pos(){return pos},get path(){return path},bus};
+}

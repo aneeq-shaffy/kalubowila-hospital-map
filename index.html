@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,"><title>Kalubowila Hospital 3D map</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{color-scheme:light;--ink:#12292e;--soft:#526a6f;--teal:#0a5f68;--line:#d8e3e3;--red:#e5341f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#a9dcf2;color:var(--ink);font:16px/1.4 "Avenir Next",Avenir,"Segoe UI",system-ui,"Noto Sans Sinhala","Noto Sans Tamil",sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:10px;padding:8px 14px;background:#e8f0f0;cursor:pointer;font-weight:600}
+button:hover{background:#d9e6e6}button.go{background:var(--teal);color:#fff}button.go:hover{background:#084d55}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #ffb300;outline-offset:2px}
+input,select{width:100%;min-height:44px;border:1px solid #b5c7c8;border-radius:10px;padding:8px 12px;background:#fff}
+#panel{position:fixed;z-index:5;left:16px;top:16px;width:360px;max-height:calc(100% - 32px);display:flex;flex-direction:column;background:#fff;border-radius:16px;box-shadow:0 8px 30px #0b2c3340;overflow:hidden}
+#head{padding:16px 16px 12px;flex:none}
+h1{font-size:21px;line-height:1.15;margin:0 0 2px}h2{font-size:19px;margin:0 0 4px;line-height:1.2}
+p{margin:0 0 10px}.s{font-size:14px;color:var(--soft)}
+#body{overflow-y:auto;padding:0 16px 16px;overscroll-behavior:contain}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.row>.g{flex:1}
+.item{display:flex;width:100%;text-align:left;justify-content:space-between;gap:10px;align-items:center;background:none;border-radius:0;border-top:1px solid var(--line);padding:9px 4px;font-weight:600}
+.item small{display:block;font-weight:400;font-size:14px;color:var(--soft)}.item i{font-style:normal;font-size:13px;color:var(--soft);font-weight:400;flex:none}.item i.ok{color:var(--teal);font-weight:600}
+.warn{background:#fff1c9;border-radius:10px;padding:9px 12px;font-size:14px}
+#tools{position:fixed;z-index:4;right:16px;top:16px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#tools button{background:#fff;box-shadow:0 3px 12px #0b2c3333}#tools button[aria-pressed=true]{background:var(--teal);color:#fff}
+#near{position:fixed;z-index:4;left:50%;bottom:28px;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - 32px)}#near button{box-shadow:0 3px 14px #0b2c3355}
+#stick{position:fixed;z-index:4;right:28px;bottom:44px;width:116px;height:116px;border-radius:50%;background:#ffffff80;border:2px solid #fff;touch-action:none}
+#stick b{position:absolute;left:33px;top:33px;width:46px;height:46px;border-radius:50%;background:var(--teal)}
+#labels{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.lb{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;font-weight:700;padding:3px 8px;border-radius:7px;background:#fff;box-shadow:0 2px 6px #0b2c3340;will-change:transform}
+.lb.road{background:none;box-shadow:none;color:#40555c;font-weight:600;text-shadow:0 0 4px #fff,0 0 4px #fff}.lb.id{background:#12292ecc;color:#fff;padding:1px 6px}.lb.end{background:var(--red);color:#fff}.lb.start{background:var(--teal);color:#fff}
+#credit{position:fixed;right:8px;bottom:4px;font-size:13px;color:#29434a;z-index:3;text-shadow:0 0 4px #fff}#credit a{color:inherit}
+#msg{position:fixed;z-index:9;left:50%;top:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;max-width:88%}
+[hidden]{display:none!important}
+@media(max-width:760px){#panel{left:0;right:0;bottom:0;top:auto;width:auto;max-height:46%;border-radius:18px 18px 0 0}#head{padding:12px 16px 8px}#head .s{font-size:13px}
+#panel.min{max-height:none}#panel.min #body{display:none}#stick{left:20px;right:auto;bottom:calc(var(--ph,130px) + 34px)}#near{bottom:calc(var(--ph,130px) + 34px);left:auto;right:16px;transform:none;max-width:calc(100% - 180px)}#credit{top:6px;left:10px;right:auto;bottom:auto}}
+</style></head><body>
+<canvas id="c" tabindex="0" aria-label="3D map of the hospital"></canvas><div id="labels" aria-hidden="true"></div>
+<section id="panel"><div id="head"><div class="row" style="margin:0 0 8px;flex-wrap:nowrap"><div class="g"><h1>Kalubowila Hospital</h1><div class="s">Colombo South Teaching Hospital. Unofficial prototype.</div></div>
+<select id="lang" aria-label="Language" style="width:112px;flex:none"><option value="0">English</option><option value="1">සිංහල</option><option value="2">தமிழ்</option></select></div>
+<input id="q" type="search" autocomplete="off"></div><div id="body"></div></section>
+<div id="tools"><button id="bFly">Fly</button><button id="bWalk">Walk</button><button id="bGps">My location</button><button id="bEdit">Survey</button></div>
+<div id="stick" hidden><b></b></div><div id="near"></div><div id="msg" role="status" hidden></div>
+<div id="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
+<input type="file" id="file" accept=".json" hidden>
+<script src="vendor/three.min.js"></script><script src="vendor/OrbitControls.js"></script><script src="basemap.js"></script><script src="places.js"></script><script src="app.js"></script>
+</body></html>
