@@ -218,7 +218,7 @@ $('#lang').onchange=e=>{lang=+e.target.value;document.documentElement.lang=['en'
 $('#bMode').onclick=()=>{if(mode!='fly'){setMode('fly');return dest||sel?flyTo(...(sel||byId[at()?.b]||{c:[0,0]}).c,130):home()}if(sel)front(sel);else{walkAt(...from());let m=-1;for(let i=0;i<24;i++){const a=i*Math.PI/12;let d=1;while(d<70&&!blocked(pos.x-Math.sin(a)*d,pos.z-Math.cos(a)*d))d++;const mid=Math.cos(a-Math.atan2(pos.x,pos.z));if(d+mid*12>m){m=d+mid*12;yaw=a}}}};
 $('#bEdit').onclick=()=>{edit=!edit;entFor=null;placing='';sheet(edit||mode=='fly'&&(!hid||!!(dest||sel)));view();rebuild();render()};
 // ---------- live location: the phone works this out itself, no server involved
-const GG=new THREE.Group();S.add(GG);let watch=null,gps=null,follow=false,told='';
+const GG=new THREE.Group();S.add(GG);let watch=null,gps=null,follow=false,told='',auto=false;
 {const m=add(new THREE.SphereGeometry(1.6,20,14),new THREE.MeshBasicMaterial({color:'#1a73e8',depthTest:false}),GG);m.position.y=1.6;m.renderOrder=6;const c=add(new THREE.CircleGeometry(1,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#1a73e8',transparent:true,opacity:.18,depthWrite:false}),GG);c.position.y=.25;GG.visible=false}
 // distance from a point to the hospital grounds, 0 inside, and the nearest point on the edge
 const toSite=p=>{let d=1/0,q=p,ins=false;site.forEach((a,i)=>{const b=site[(i+1)%site.length],x=b[0]-a[0],z=b[1]-a[1],k=Math.max(0,Math.min(1,((p[0]-a[0])*x+(p[1]-a[1])*z)/(x*x+z*z))),c=[a[0]+x*k,a[1]+z*k],l=Math.hypot(p[0]-c[0],p[1]-c[1]);if(l<d){d=l;q=c}if((a[1]>p[1])!=(b[1]>p[1])&&p[0]<x*(p[1]-a[1])/z+a[0])ins=!ins});return ins?{d:0,p}:{d,p:q}};
@@ -230,11 +230,17 @@ function fix(g){const p=xz([g.coords.latitude,g.coords.longitude]),acc=Math.roun
  if(cell(...p)<0){p[0]=e.p[0];p[1]=e.p[1]}
  gps={p,acc,h:g.coords.speed>.5&&Number.isFinite(g.coords.heading)?-g.coords.heading*Math.PI/180:null};if(!start||start.gps)start={name:'You',p,gps:true};GG.position.set(p[0],0,p[1]);GG.children[1].scale.setScalar(Math.max(3,Math.min(acc,80)));GG.visible=true;
  once(acc>35?'weak':'good',acc>35?'Found you, but only to within '+acc+' m. It gets better outdoors.':'Found you, to within '+acc+' m.');
- if(first){if(mode=='in')leave();if(mode=='walk')follow=true;else if(dest)route();else flyTo(...p,80)}else if(mode=='fly'&&dest&&path&&Math.hypot(path[0][0]-p[0],path[0][1]-p[1])>8)calc();
+ if(first&&auto){if(mode=='fly'){if(dest)route();else if(!sel&&!finding&&!edit)flyTo(...p,80)}}
+ else if(first){if(mode=='in')leave();if(mode=='walk')follow=true;else if(dest)route();else flyTo(...p,80)}else if(mode=='fly'&&dest&&path&&Math.hypot(path[0][0]-p[0],path[0][1]-p[1])>8)calc();
  setLabels();render();drawBig()}
-function noFix(e){if(e.code==1){stopGps();say('Location is blocked. If you opened this inside Teams or WhatsApp, open it in Safari or Chrome instead. Then allow location for this site.',11000)}else once('wait'+e.code,'Still looking for you. Check that Location is on in your phone settings, and step outside if you can.')}
-$('#bGps').onclick=()=>{if(!navigator.geolocation||!isSecureContext)return say('This browser cannot share your location. Open the link in Safari or Chrome.',8000);if(watch!=null){if(mode=='walk'&&gps&&!follow){follow=true;return say('Following you again.')}stopGps();setLabels();render();return say('Live location is off.')}
- say('Finding you. Tap Allow if your phone asks.',9000);$('#bGps').setAttribute('aria-pressed',true);watch=navigator.geolocation.watchPosition(fix,noFix,{enableHighAccuracy:true,maximumAge:2000,timeout:20000})};
+function noFix(e){if(e.code==1){const quiet=auto;stopGps();if(!quiet)say('Location is blocked. If you opened this inside Teams or WhatsApp, open it in Safari or Chrome instead. Then allow location for this site.',11000)}else once('wait'+e.code,'Still looking for you. Check that Location is on in your phone settings, and step outside if you can.')}
+const watchNow=()=>{if(watch!=null)navigator.geolocation.clearWatch(watch);$('#bGps').setAttribute('aria-pressed',true);watch=navigator.geolocation.watchPosition(fix,noFix,{enableHighAccuracy:true,maximumAge:2000,timeout:20000})};
+$('#bGps').onclick=()=>{if(!navigator.geolocation||!isSecureContext)return say('This browser cannot share your location. Open the link in Safari or Chrome.',8000);auto=false;
+ if(watch!=null&&gps){if(mode=='in')leave();if(mode=='walk')follow=true;else flyTo(...gps.p,80);return say('You are here, to within '+gps.acc+' m.')}
+ told='';say('Finding you. Tap Allow if your phone asks.',9000);watchNow()};
+// start by itself when the map opens, and again when the phone wakes up (phones pause it in the background)
+if(navigator.geolocation&&isSecureContext){auto=true;watchNow()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&watch!=null)watchNow()});
 // ---------- loop
 let nearKey='';function nearBtn(){let b=null;if(mode=='walk'&&!tour){let m=5;for(const q of B)if(!q.roof&&pos.x>q.bb[0]-5&&pos.x<q.bb[2]+5&&pos.z>q.bb[1]-5&&pos.z<q.bb[3]+5){const d=edgeD(pos.x,pos.z,q.P);if(d<m){m=d;b=q}}}
  const k=mode+(b?.id||'')+lang+floor;if(k==nearKey)return;nearKey=k;const n=$('#near'),mx2=cur?D.b[cur.id]?.floors||1:1;n.innerHTML=mode=='fly'?'':b?`<button class="go" data-n="in">${h(t('inside'))}: ${h(bname(b))}</button>`:mode=='in'?`<div class="fl"><button data-a="down" aria-label="Down a floor" ${floor>-(D.b[cur.id]?.base||0)?'':'disabled'}>${svg(IC.down)}</button><span>${h(fl(floor))}</span><button data-a="up" aria-label="Up a floor" ${floor>=mx2-1?'disabled':''}>${svg(IC.up)}</button></div><button class="go" data-a="leave">${h(t('out'))}</button>${(l=>l.length?`<div class="onf">${l.map(p=>h(p.names[lang])).join('<br>')}</div>`:'')(places().filter(p=>D.at[p.id]?.b==cur.id&&D.at[p.id].f==floor))}`:'';const q=n.querySelector('[data-n]');if(q)q.onclick=()=>enter(b,at()?.b==b.id?at().f:0)}
