@@ -15,12 +15,12 @@ const T=window.WARD_TYPES={
  eye:['Eye and ENT','අක්ෂි, කන් නාසය උගුර','கண், காது மூக்கு தொண்டை'],psy:['Mental health','මානසික රෝග','மனநலம்'],oth:['Other wards','වෙනත් වාට්ටු','மற்ற வார்டுகள்']};
 const S={f:['female','කාන්තා','பெண்கள்'],m:['male','පිරිමි','ஆண்கள்'],x:['male and female','පිරිමි සහ කාන්තා','ஆண்கள், பெண்கள்']};
 const NZ='The hospital board lists this ward but does not show its colour zone.';
-const W=[['1','med','m'],['2','surg','f'],['3','med','m'],['4','med','f'],['5','oth'],['6','oth'],['7','med','f'],['8','oth'],['9','med','f'],['10','gyn'],['11','surg','f'],['12','gyn'],['14','oth'],['15A','paed'],['15B','paed'],['16','oth'],['17','obs'],['18','obs'],['19','oth'],['20','oth'],['21','obs'],['22','obs'],['23','gyn'],
-['24','surg','f','Hospital website says female, university says male. Check on site.'],['25','surg','m','Hospital website says male, university says female. Check on site.'],['26','surg','m'],['27','surg','m'],['28','eye','f'],['29','eye','m'],['30','card','x',NZ],['31','oth'],['32','oth'],['33','psy','x'],['34','oth','',NZ],['35','oth','',NZ],['36','oth','',NZ],['37','oth'],['38','oth'],['39','card'],['40','card'],['41','paed']];
+const W=[['1','med','m'],['2','surg','f'],['3','med','m'],['4','med','f'],['5','med',''],['6','oth'],['7','med','f'],['8','oth','','','skin nerve joints'],['9','med','f'],['10','gyn'],['11','surg','f'],['12','gyn'],['14','oth','','The 2018 clinic list links wards 14 and 16 with newborn care.','newborn baby'],['15A','paed'],['15B','paed'],['16','oth','','The 2018 clinic list links wards 14 and 16 with newborn care.','newborn baby'],['17','obs'],['18','obs'],['19','surg','','Orthopaedic (bones), from the 2018 clinic list.','orthopaedic bone fracture'],['20','surg','','Orthopaedic (bones), from the 2018 clinic list.','orthopaedic bone fracture'],['21','obs'],['22','obs'],['23','gyn'],
+['24','surg','f','Hospital website says female, university says male. Check on site.'],['25','surg','m','Hospital website says male, university says female. Check on site.'],['26','surg','m'],['27','surg','m'],['28','eye','f'],['29','eye','m'],['30','card','x',NZ],['31','oth','','Used by the stomach and bowel team in the 2018 clinic list.','gastroenterology stomach'],['32','surg','','Kidney and urinary surgery, from the 2018 clinic list.','urology genitourinary'],['33','psy','x'],['34','oth','',NZ],['35','oth','',NZ],['36','oth','',NZ],['37','oth'],['38','oth'],['39','card'],['40','card'],['41','paed']];
 const zone=n=>{const k=parseInt(n);return k<=18?'blue':k<=27||[31,32,33].includes(k)?'green':k==28||k==29?'pink':k>=37?'yellow':undefined};
 const K={obs:'pregnant pregnancy delivery birth labour baby',paed:'child kids baby paediatric pediatric',card:'cardiology cardiac',psy:'psychiatry psychiatric manasuwa piyasa',eye:'ear nose throat',gyn:'gynecology women',surg:'surgery operation',med:'medicine'};
 const L=['Ward ','වාට්ටුව ','வார்டு '];
-const wards=W.map(([n,t,s,note])=>({id:'w'+n,cat:'ward',no:n,type:t,z:zone(n),key:K[t]||'',note:note||'',names:[0,1,2].map(i=>L[i]+n),subs:[0,1,2].map(i=>t=='oth'?'':T[t][i]+(s?', '+S[s][i]:''))}));
+const wards=W.map(([n,t,s,note,key])=>({id:'w'+n,cat:'ward',no:n,type:t,z:zone(n),key:(K[t]||'')+' '+(key||''),note:note||'',names:[0,1,2].map(i=>L[i]+n),subs:[0,1,2].map(i=>t=='oth'?'':T[t][i]+(s?', '+S[s][i]:''))}));
 // id, zone, English, Sinhala, Tamil, extra search words, note
 const V=[
 ['etu','yellow','Accident and Emergency (A&E)','හදිසි අනතුරු සහ ප්‍රතිකාර ඒකකය','விபத்து மற்றும் அவசர சிகிச்சைப்பிரிவு','etu casualty urgent emergency accident'],
@@ -47,7 +47,7 @@ const V=[
 ['mot','pink','Main operation theatre','ප්‍රධාන ශල්‍යාගාරය','பிரதான சத்திர சிகிச்சைக் கூடம்','surgery mot'],
 ['icu','pink','Medical intensive care (MICU)','වෛද්‍ය දැඩි සත්කාර ඒකකය','மருத்துவ தீவிர சிகிச்சைப்பிரிவு','icu'],
 ['xray','pink','X-ray and scans','විකිරණ අංශය (එක්ස්-රේ/ස්කෑන්)','கதிரியல் பிரிவு (எக்ஸ்ரே/ஸ்கேன்)','radiology ct mri ultrasound'],
-['dental','pink','Dental unit','දන්ත ඒකකය','பல் மருத்துவப்பிரிவு','teeth tooth dentist'],
+['dental','pink','Dental unit','දන්ත ඒකකය','பல் மருத்துவப்பிரிவு','teeth tooth dentist','The signboard says pink zone. The older 2018 list says Block 01, so it has probably moved. Follow the signboard.'],
 ['cardc','pink','Heart clinic','හෘද රෝග සායනය','இதய நோய் சிகிச்சைப்பிரிவு','cardiology'],
 ['diab','pink','Diabetic clinic','දියවැඩියා සායනය','நீரிழிவு சிகிச்சைப்பிரிவு','sugar diabetes'],
 ['sport','pink','Sports medicine unit','ක්‍රීඩා වෛද්‍ය ඒකකය','விளையாட்டு மருத்துவப்பிரிவு','','The hospital board lists this in both the pink and the blue zone. Ask before you walk there.'],
@@ -86,13 +86,33 @@ const V=[
 ['libr','green','Library','පුස්තකාලය','நூலகம்','books'],
 ['blood','green','Blood bank','ලේ බැංකුව','இரத்த வங்கி','donate donor'],
 ['chest','green','Chest clinic','ළය රෝග සායනය','நுரையீரல் நோய் சிகிச்சைப்பிரிவு','lungs breathing asthma tb'],
+// Extra clinics from the hospital website's clinic lists (2018). Zone is our match: Block 04 = pink, Block 01 = blue.
+['csurg','pink','Surgical clinic','ශල්‍ය සායනය','அறுவை சிகிச்சை கிளினிக்','surgery follow up'],
+['cmed','pink','Medical clinic','කායික රෝග සායනය','பொது மருத்துவ கிளினிக்','physician pressure follow up'],
+['cpaed','pink','Children\'s clinic','ළමා රෝග සායනය','குழந்தைகள் கிளினிக்','paediatric pediatric child kids'],
+['cbaby','pink','Well baby clinic','ළදරු සායනය','குழந்தை நல கிளினிக்','newborn vaccine'],
+['cante','pink','Pregnancy (antenatal) clinic','ගර්භණී සායනය','கர்ப்பிணி கிளினிக்','antenatal maternity pregnant high risk'],
+['cgyn','pink','Gynaecology clinic','නාරිවේද සායනය','பெண்ணோயியல் கிளினிக்','women colposcopy fertility subfertility'],
+['cort','pink','Orthopaedic clinic','විකලාංග සායනය','எலும்பு முறிவு கிளினிக்','bone fracture joint'],
+['canes','pink','Pre-anaesthesia clinic','නිර්වින්දන සායනය','மயக்க மருந்து கிளினிக்','before surgery operation'],
+['conc','blue','Cancer clinic','පිළිකා සායනය','புற்றுநோய் கிளினிக்','oncology'],
+['std','','STD clinic','ලිංගාශ්‍රිත රෝග සායනය','பாலியல் நோய் கிளினிக்','sexual health venereal'],
 ['pharm','','Pharmacy','ඖෂධාගාරය','மருந்தகம்','medicine drugs tablets'],
 ['toilet','','Toilets','වැසිකිළි','கழிப்பறை','washroom bathroom']];
-window.PLACES=V.map(([id,z,a,b,c,key,note])=>({id,z:z||undefined,cat:'service',key:key||'',note:note||'',names:[a,b,c],subs:['','','']})).concat(wards);
+// Rooms and times from csth.health.gov.lk clinic lists, last edited 2018-2019. Old: always shown with a warning.
+const B4='Block 04',B1='Block 01',R={
+ csurg:['Room 04, '+B4,'Mon, Tue, Thu, Fri 8 am'],cmed:['Room 05, '+B4,'Mon, Wed, Thu, Sat 8 am. Tue, Fri 2 pm'],cpaed:['Rooms 01 and 05, '+B4,'Mon 2 pm. Tue, Thu, Fri 8 am'],
+ cbaby:['Room 05, '+B4,'Wed 2 pm, Thu 1 pm'],cante:['Room 01, '+B4+' (high risk: Room 04)','Tue, Wed, Fri 8 am. High risk: Fri 2 pm'],cgyn:['Rooms 01 and 04, '+B4,'Mon, Wed, Sat 8 am'],
+ cort:['Room 04, '+B4,'Wed 1 pm, Sat 8 am'],canes:['Room 04, '+B4,'Tue, Thu 8 am'],conc:['Room 08, '+B1,'Thu 2 pm'],std:['Room 43, Sunandarama Road','Mon to Sat 8 am'],
+ diab:['Basement, '+B4,'Mon, Wed, Fri, Sat 8 am'],ent:['Skin clinic: 1st floor, '+B4,'Skin: Mon, Wed, Fri 8 am'],rheum:[B1,'Mon to Fri 8 am'],neuro:['Room 08, '+B1,'Neurology: Mon, Fri 8 am. Stomach: Tue, Thu 8 am. Urinary: Wed 8 am'],
+ plas:['Room 08, '+B1,'Tue 8 am'],chit:['Room 25','Mon, Wed, Fri 8 am'],dental:['Room 32, 1st floor, '+B1,'Mon to Sat 8 am'],cardc:['Ward 30','Mon to Fri 8 am. Sat: school children'],
+ fam:['Wards 17, 18 and 23','Mon to Sat 8 am to 4 pm'],chest:['','New patients: Mon, Wed, Thu 8 am. Asthma: Tue, Fri. Children: Sat'],libr:['7th floor, "new building"','Mon to Fri 8 am to 6 pm, Sat to noon']};
+const GUESS=['csurg','cmed','cpaed','cbaby','cante','cgyn','cort','canes','conc'];
+window.PLACES=V.map(([id,z,a,b,c,key,note])=>({id,z:z||undefined,was:R[id],zg:GUESS.includes(id)||undefined,cat:'service',key:key||'',note:note||'',names:[a,b,c],subs:['','','']})).concat(wards);
 window.TOP=['etu','opd','xray','lab','m7','blood','gen','ent','cardc','diab','dental','canteen'];
 // Floor list on the A&E and OPD tower. 0 = ground, -1 = basement.
 const F={ssu:-1,etu:0,opd:1,opdlab:1,m12:1,m7:1,vp:2,opdp:2,opde:2,w37:3,w38:4,w39:5,w40:5,cath:5,w41:6,otd:7,lab:8};
-window.BOARD={b:{B44:{name:'A&E and OPD building',floors:9,base:1}},at:Object.fromEntries(Object.entries(F).map(([k,f])=>[k,{b:'B44',f}]))};
+window.BOARD={b:{B44:{name:'A&E and OPD building',floors:9,base:1},B51:{name:'',floors:2}},at:Object.fromEntries(Object.entries(F).map(([k,f])=>[k,{b:'B44',f}]))};
 }
 // Paste a finished survey export here to make it the version everyone sees.
 window.SURVEY={};

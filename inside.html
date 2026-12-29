@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rough inside plan, Kalubowila Hospital</title>
+<style>
+:root{color-scheme:light;--ink:#10272c;--soft:#546b70;--teal:#0a5f68;--line:#d3dede;--red:#e5341f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#f4f8f7;color:var(--ink);font:16px/1.45 "Avenir Next",Avenir,"Segoe UI",system-ui,"Noto Sans Sinhala","Noto Sans Tamil",sans-serif;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+main{max-width:720px;margin:auto}
+a{color:var(--teal)}.back{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:none}
+h1{font-size:28px;line-height:1.15;margin:4px 0 8px;text-wrap:balance}h2{font-size:21px;line-height:1.2;margin:36px 0 4px}p{margin:6px 0 12px;max-width:62ch}.s{color:var(--soft);font-size:15px}
+.key{display:grid;gap:8px;margin:16px 0;padding:0;list-style:none;font-size:15px}.key li{display:flex;gap:10px;align-items:center}.key i{flex:none;width:34px;height:22px;border-radius:6px;background:#fff;border:2px solid var(--ink)}.key .q{border-style:dashed;border-color:#7d9195}
+.steps{list-style:none;padding:0;margin:12px 0;counter-reset:n}.steps li{position:relative;padding:0 0 18px 46px;counter-increment:n}.steps li:before{content:counter(n);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;background:var(--teal);color:#fff;font-weight:700;display:grid;place-items:center}.steps li:not(:last-child):after{content:"";position:absolute;left:15px;top:34px;bottom:2px;width:2px;background:var(--line)}.steps b{display:block}
+.b{border:3px solid var(--z);border-radius:14px;overflow:hidden;background:#fff;margin:12px 0}.b.q{border-style:dashed}
+.f{display:grid;grid-template-columns:92px 1fr;border-top:1px solid var(--line)}.f:first-child{border-top:0}.f>b{padding:12px 10px;background:color-mix(in srgb,var(--z) 14%,#fff);font-size:15px;line-height:1.25}
+.r{display:flex;flex-wrap:wrap;gap:6px;padding:8px}.r a,.r span{display:inline-flex;align-items:center;min-height:44px;padding:6px 12px;border-radius:10px;border:2px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;line-height:1.2}.r .q{border:2px dashed #7d9195;font-weight:500}
+.z{display:flex;align-items:center;gap:10px}.z i{width:20px;height:20px;border-radius:6px;background:var(--z)}
+.v{display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:12px 0;list-style:none}.v li{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px}.v b{display:block;font-size:18px}
+</style></head><body><main>
+<a class="back" href="./">Back to the 3D map</a>
+<h1>Rough inside plan</h1>
+<p>What is on each floor, as far as we know. It shows floors and rooms, not walls or corridors: nobody has published those. Tap a place to find it on the map.</p>
+<ul class="key"><li><i></i>From the hospital signboards, December 2026</li><li><i class="q"></i>From the hospital website, 2018. May have moved.</li></ul>
+
+<h2>A usual outpatient visit</h2>
+<p class="s">Our guess at the order, using what the signboards show. Staff may send you another way.</p>
+<ol class="steps"><li><b>Go to the A&amp;E and OPD tower</b>Building 44 on the map. Emergencies stay on the ground floor.</li><li><b>See the OPD doctor</b>1st floor.</li><li><b>Give blood if asked</b>Bleeding room M-12, 1st floor.</li><li><b>Collect the report</b>Room M-7, 1st floor.</li><li><b>Go where the doctor sends you</b>Medical, children's and eye OPD clinics are on the 2nd floor. X-ray and most other clinics are in the pink zone, a different building.</li></ol>
+
+<h2>A&amp;E and OPD tower</h2><p class="s">Building 44, yellow zone. We know every floor here.</p><div class="b" id="tower" style="--z:#e0a800"></div>
+<h2>Block 04</h2><p class="s">Probably in the pink zone, because the signboards list the same clinics there. We do not know which building. Most clinics were here in 2018.</p><div class="b q" id="b4" style="--z:#b8488a"></div>
+<h2>Block 01</h2><p class="s">Probably building 51, the long two-storey block facing Hospital Road, in the blue zone.</p><div class="b q" id="b1" style="--z:#1c4b9c"></div>
+
+<h2>Library building</h2><p class="s">Green zone. The website says only "7th floor, new building", so one green building is tall. We do not know which.</p><div class="b q" id="lib" style="--z:#2b9348"></div>
+
+<h2>Wards by zone</h2><p class="s">The signboards give a colour for these wards but not the building or floor.</p><div id="wards"></div>
+
+<h2>Visiting hours</h2><p class="s">From the hospital website, 2018. Check at the gate.</p>
+<ul class="v"><li><b>6 to 7 am</b>Morning</li><li><b>12 to 1 pm</b>Midday</li><li><b>5 to 6 pm</b>Evening</li></ul>
+<h2>Still missing</h2><p>Walls, corridors, stairs, lifts, entrances and toilets, and the floors of every building except the tower. A floor plan, or a photo of the board in each building, would fill these in.</p>
+<p class="s">Unofficial. Sources: hospital signboards and <a href="https://www.csth.health.gov.lk/clinic-shedule">csth.health.gov.lk</a>.</p>
+</main>
+<script src="places.js?v=13"></script>
+<script>
+const P=Object.fromEntries(PLACES.map(p=>[p.id,p])),$=i=>document.getElementById(i),e=s=>s.replace(/&/g,'&amp;');
+const link=(id,q,t)=>`<a href="./?go=${id}"${q?' class="q"':''}>${e(t||P[id].names[0])}</a>`,row=(n,l)=>`<div class="f"><b>${n}</b><div class="r">${l}</div></div>`,nth=f=>f<0?'Basement':f?f+(['','st','nd','rd'][f]||'th')+' floor':'Ground floor';
+let o='';for(let f=8;f>=-1;f--)o+=row(nth(f),Object.keys(BOARD.at).filter(k=>BOARD.at[k].f==f).map(k=>link(k)).join(''));$('tower').innerHTML=o;
+$('b4').innerHTML=row('1st floor',link('ent',1,'Skin clinic'))+row('Floor not known',link('cante',1,'Room 01: pregnancy')+link('cgyn',1,'Room 01: gynaecology')+link('csurg',1,'Room 04: surgical')+link('cort',1,'Room 04: orthopaedic')+link('canes',1,'Room 04: pre-anaesthesia')+link('cmed',1,'Room 05: medical')+link('cpaed',1,'Rooms 01 and 05: children')+link('cbaby',1,'Room 05: well baby'))+row('Basement',link('diab',1));
+$('b1').innerHTML=row('1st floor','<span class="q">Room 25: mouth and jaw surgery</span><span class="q">Room 32: dental, now in the pink zone</span>')+row('Floor not known',link('neuro',1,'Room 08: neurology, stomach, urinary')+link('plas',1,'Room 08: plastic surgery')+link('conc',1,'Room 08: cancer')+link('rheum',1));
+$('lib').innerHTML=row('7th floor',link('libr',1));
+$('wards').innerHTML=Object.entries(ZONES).map(([k,z])=>{const w=PLACES.filter(p=>p.no&&p.z==k&&!BOARD.at[p.id]);return w.length?`<div class="b" style="--z:${z.c}">${row(z.n[0],w.map(p=>link(p.id,0,p.no+(p.subs[0]?' '+p.subs[0].split(',')[0]:''))).join(''))}</div>`:''}).join('');
+</script></body></html>
