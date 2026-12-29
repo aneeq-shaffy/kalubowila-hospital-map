@@ -2,48 +2,80 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,"><title>Kalubowila Hospital 3D map</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <style>
-:root{color-scheme:light;--ink:#12292e;--soft:#526a6f;--teal:#0a5f68;--line:#d8e3e3;--red:#e5341f}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0;overflow:hidden;background:#a9dcf2;color:var(--ink);font:16px/1.4 "Avenir Next",Avenir,"Segoe UI",system-ui,"Noto Sans Sinhala","Noto Sans Tamil",sans-serif}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
-button,input,select{font:inherit;color:inherit}
-button{min-height:44px;border:0;border-radius:10px;padding:8px 14px;background:#e8f0f0;cursor:pointer;font-weight:600}
-button:hover{background:#d9e6e6}button.go{background:var(--teal);color:#fff}button.go:hover{background:#084d55}
-button:disabled{opacity:.45;cursor:default}
+:root{color-scheme:light;--ink:#10272c;--soft:#546b70;--teal:#0a5f68;--tint:#e3f1f0;--line:#dfe8e8;--red:#e5341f;--sh:0 4px 18px #0b2c3338;--ph:0px;--t:max(12px,env(safe-area-inset-top,0px));--b:max(20px,env(safe-area-inset-bottom,0px));--l:max(12px,env(safe-area-inset-left,0px));--r:max(12px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#a9dcf2;color:var(--ink);font:16px/1.4 "Avenir Next",Avenir,"Segoe UI",system-ui,"Noto Sans Sinhala","Noto Sans Tamil",sans-serif}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button,input,select{font:inherit;color:inherit}input{-webkit-user-select:text;user-select:text}
+button{min-height:46px;border:0;border-radius:12px;padding:8px 16px;background:var(--tint);cursor:pointer;font-weight:600;touch-action:manipulation}
+button:active{transform:scale(.97)}button.go{background:var(--teal);color:#fff}button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:3px solid #ffb300;outline-offset:2px}
-input,select{width:100%;min-height:44px;border:1px solid #b5c7c8;border-radius:10px;padding:8px 12px;background:#fff}
-#panel{position:fixed;z-index:5;left:16px;top:16px;width:360px;max-height:calc(100% - 32px);display:flex;flex-direction:column;background:#fff;border-radius:16px;box-shadow:0 8px 30px #0b2c3340;overflow:hidden}
-#head{padding:16px 16px 12px;flex:none}
-h1{font-size:21px;line-height:1.15;margin:0 0 2px}h2{font-size:19px;margin:0 0 4px;line-height:1.2}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
+#sheet input,#sheet select{width:100%;min-height:46px;border:1px solid #b5c7c8;border-radius:12px;padding:8px 12px;background:#fff}
+#top{position:fixed;z-index:7;left:16px;top:16px;width:380px;height:54px;display:flex;align-items:center;background:#fff;border-radius:27px;box-shadow:var(--sh);padding:0 6px}
+#top:focus-within{box-shadow:0 0 0 3px var(--teal),var(--sh)}
+#top button{background:none;padding:0;width:44px;min-height:44px;display:grid;place-items:center;flex:none;border-radius:50%;color:var(--soft)}
+#q{flex:1;border:0;outline:0;background:none;height:100%;font-size:17px;padding:0 4px;-webkit-appearance:none;appearance:none}#q::-webkit-search-cancel-button{display:none}#q::placeholder{color:var(--soft)}
+#lang{border:0;border-left:1px solid var(--line);background:none;height:30px;padding:0 6px 0 10px;font-weight:600;color:var(--teal);flex:none}
+#sheet{position:fixed;z-index:6;left:16px;top:80px;width:380px;max-height:calc(100% - 96px);display:flex;flex-direction:column;background:#fff;border-radius:20px;box-shadow:var(--sh);overflow:hidden}
+#head{display:flex;align-items:center;gap:10px;padding:14px 10px 10px 18px;flex:none}#head>div{flex:1}
+#head button{background:none;padding:0;width:44px;min-height:44px;display:grid;place-items:center;flex:none;color:var(--soft)}#hb{margin-left:-12px}
+h1{font-size:21px;line-height:1.2;margin:0}h2{font-size:15px;margin:18px 0 8px;color:var(--ink)}h2:first-child{margin-top:4px}
 p{margin:0 0 10px}.s{font-size:14px;color:var(--soft)}
-#body{overflow-y:auto;padding:0 16px 16px;overscroll-behavior:contain}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.row>.g{flex:1}
-.item{display:flex;width:100%;text-align:left;justify-content:space-between;gap:10px;align-items:center;background:none;border-radius:0;border-top:1px solid var(--line);padding:9px 4px;font-weight:600}
-.item small{display:block;font-weight:400;font-size:14px;color:var(--soft)}.item i{font-style:normal;font-size:13px;color:var(--soft);font-weight:400;flex:none}.item i.ok{color:var(--teal);font-weight:600}
-.warn{background:#fff1c9;border-radius:10px;padding:9px 12px;font-size:14px}
-#tools{position:fixed;z-index:4;right:16px;top:16px;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
-#tools button{background:#fff;box-shadow:0 3px 12px #0b2c3333}#tools button[aria-pressed=true]{background:var(--teal);color:#fff}
-#near{position:fixed;z-index:4;left:50%;bottom:28px;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - 32px)}#near button{box-shadow:0 3px 14px #0b2c3355}
-#stick{position:fixed;z-index:4;right:28px;bottom:44px;width:116px;height:116px;border-radius:50%;background:#ffffff80;border:2px solid #fff;touch-action:none}
-#stick b{position:absolute;left:33px;top:33px;width:46px;height:46px;border-radius:50%;background:var(--teal)}
+#body{overflow-y:auto;padding:2px 18px calc(18px + env(safe-area-inset-bottom,0px));overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.row>.g,.row>.go{flex:1}
+.sv{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.sv button{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:10px;min-height:88px;padding:12px;text-align:left;font-size:14px;line-height:1.2;border-radius:16px;overflow-wrap:break-word}.sv svg{color:var(--teal)}
+.wg{display:flex;align-items:center;gap:12px;padding:7px 0;border-top:1px solid var(--line)}.wg>span{width:108px;flex:none;font-size:14px;font-weight:600;line-height:1.25}.wg>div{display:flex;flex-wrap:wrap;gap:6px}
+.wg button{width:46px;min-height:44px;padding:0;border-radius:12px;background:#fff;border:1.5px solid #b9cdce;font-size:16px}
+.wg button.on,.bdg.on{background:var(--teal);border-color:var(--teal);color:#fff}.sv button.on{background:var(--teal);color:#fff}.sv .on svg{color:#fff}
+.item{display:flex;width:100%;text-align:left;gap:14px;align-items:center;background:none;border-radius:12px;padding:8px 4px;min-height:62px}.item+.item{border-top:1px solid var(--line);border-radius:0}
+.item>span{flex:1;font-size:17px;line-height:1.25}.item small{display:block;font-weight:400;font-size:14px;color:var(--soft)}
+.bdg{width:46px;height:46px;border-radius:14px;background:var(--tint);color:var(--teal);display:grid;place-items:center;font-weight:700;flex:none}
+.warn{background:#fff1c9;border-radius:12px;padding:10px 14px;font-size:15px}
+.big{font-size:30px;font-weight:700;line-height:1.1}
+#tools{position:fixed;z-index:4;right:var(--r);top:var(--t);display:flex;flex-direction:column;gap:8px}
+#tools button{width:60px;min-height:56px;padding:6px 2px;background:#fff;box-shadow:var(--sh);border-radius:16px;font-size:12px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}#tools svg{width:22px;height:22px}#tools [aria-pressed=true]{background:var(--teal);color:#fff}
+#nav{position:fixed;z-index:7;left:16px;top:16px;width:380px;min-height:60px;display:flex;align-items:center;gap:6px;background:var(--teal);color:#fff;border-radius:18px;box-shadow:var(--sh);padding:4px 4px 4px 6px}
+#nav button{background:none;color:#fff;border-radius:14px}#nt{flex:1;text-align:left;padding:4px 10px;line-height:1.2;font-size:17px}#nt small{display:block;font-weight:400;font-size:14px}#nd{font-size:22px;font-weight:700;white-space:nowrap}#nx{width:44px;padding:0;display:grid;place-items:center;flex:none}
+#mini{position:fixed;z-index:4;left:20px;bottom:24px;width:190px;height:190px;padding:0;border-radius:50%;border:4px solid #fff;box-shadow:var(--sh);background:#b9cf9b;overflow:hidden}#mini canvas{width:100%;height:100%;display:block}
+.stick{position:fixed;z-index:5;bottom:calc(var(--b) + 8px);width:128px;height:128px;border-radius:50%;background:#10272c4d;border:2px solid #ffffffb3;touch-action:none;display:none}
+.stick b{position:absolute;left:34px;top:34px;width:56px;height:56px;border-radius:50%;background:#fffffff0;box-shadow:0 2px 8px #0005;display:grid;place-items:center;color:var(--teal);pointer-events:none}
+#sm{left:calc(var(--l) + 8px)}#sl{right:calc(var(--r) + 8px)}
+#near{position:fixed;z-index:4;left:50%;bottom:28px;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - 32px)}#near button{box-shadow:var(--sh)}#near .fl{display:flex;align-items:center;background:#fff;border-radius:12px;box-shadow:var(--sh)}#near .fl button{box-shadow:none;background:none;padding:0;width:46px;display:grid;place-items:center}#near .fl span{font-weight:600;padding:0 2px;font-size:15px}
+#hint{position:fixed;z-index:3;left:50%;bottom:90px;transform:translateX(-50%);background:#10272ccc;color:#fff;border-radius:10px;padding:6px 12px;font-size:14px;white-space:nowrap}
 #labels{position:fixed;inset:0;overflow:hidden;pointer-events:none}
 .lb{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;font-weight:700;padding:3px 8px;border-radius:7px;background:#fff;box-shadow:0 2px 6px #0b2c3340;will-change:transform}
 .lb.road{background:none;box-shadow:none;color:#40555c;font-weight:600;text-shadow:0 0 4px #fff,0 0 4px #fff}.lb.id{background:#12292ecc;color:#fff;padding:1px 6px}.lb.end{background:var(--red);color:#fff}.lb.start{background:var(--teal);color:#fff}
-#credit{position:fixed;right:8px;bottom:4px;font-size:13px;color:#29434a;z-index:3;text-shadow:0 0 4px #fff}#credit a{color:inherit}
-#msg{position:fixed;z-index:9;left:50%;top:20px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;max-width:88%}
+#credit{position:fixed;right:10px;bottom:4px;font-size:12px;color:#17333a;z-index:3;text-shadow:0 0 3px #fff,0 0 3px #fff}#credit a{color:inherit}
+#msg{position:fixed;z-index:9;left:50%;top:84px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;width:max-content;max-width:88%}
 [hidden]{display:none!important}
-@media(max-width:760px){#panel{left:0;right:0;bottom:0;top:auto;width:auto;max-height:46%;border-radius:18px 18px 0 0}#head{padding:12px 16px 8px}#head .s{font-size:13px}
-#panel.min{max-height:none}#panel.min #body{display:none}#stick{left:20px;right:auto;bottom:calc(var(--ph,130px) + 34px)}#near{bottom:calc(var(--ph,130px) + 34px);left:auto;right:16px;transform:none;max-width:calc(100% - 180px)}#credit{top:6px;left:10px;right:auto;bottom:auto}}
-</style></head><body>
+body:not(.open) #sheet,body.clean :is(#top,#nav,#sheet,#hint),body.clean #tools button:not(#bHide){display:none}
+body.clean #bHide{opacity:.75}
+body.walk.touch:not(.open) .stick{display:block}
+body.touch #mini{left:var(--l);top:calc(var(--t) + 66px);bottom:auto;width:124px;height:124px;border-width:3px}body.touch #hint{display:none}
+body.touch #near{bottom:calc(var(--b) + 12px);max-width:calc(100% - 330px)}
+body.touch.walk #credit{right:auto;left:50%;transform:translateX(-50%);white-space:nowrap}
+@media(max-width:760px){#top,#nav{left:var(--l);top:var(--t);width:auto;right:calc(var(--r) + 68px)}
+body.finding #top{right:var(--r)}body.finding #tools{display:none}
+#sheet{left:0;right:0;top:auto;bottom:0;width:auto;max-height:50%;border-radius:22px 22px 0 0}#head{padding-top:10px}
+body.finding #sheet{top:0;max-height:none;border-radius:0;padding-top:calc(var(--t) + 58px)}body.finding #head{display:none}
+body.fly #credit{bottom:calc(var(--ph) + 4px)}}
+@media(max-width:760px) and (orientation:portrait){body.touch #near{bottom:calc(var(--b) + 152px);max-width:calc(100% - 24px)}}
+@media(max-height:480px){#tools{gap:5px}#tools button{min-height:46px}}
+</style></head><body class="fly">
 <canvas id="c" tabindex="0" aria-label="3D map of the hospital"></canvas><div id="labels" aria-hidden="true"></div>
-<section id="panel"><div id="head"><div class="row" style="margin:0 0 8px;flex-wrap:nowrap"><div class="g"><h1>Kalubowila Hospital</h1><div class="s">Colombo South Teaching Hospital. Unofficial prototype.</div></div>
-<select id="lang" aria-label="Language" style="width:112px;flex:none"><option value="0">English</option><option value="1">සිංහල</option><option value="2">தமிழ்</option></select></div>
-<input id="q" type="search" autocomplete="off"></div><div id="body"></div></section>
-<div id="tools"><button id="bFly">Fly</button><button id="bWalk">Walk</button><button id="bGps">My location</button><button id="bEdit">Survey</button></div>
-<div id="stick" hidden><b></b></div><div id="near"></div><div id="msg" role="status" hidden></div>
-<div id="credit">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
+<div id="top" role="search"><button id="qb" aria-label="Search"></button><input id="q" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button id="qx" aria-label="Clear search" hidden></button><select id="lang" aria-label="Language"><option value="0">EN</option><option value="1">සිං</option><option value="2">தமி</option></select></div>
+<div id="nav" hidden><button id="nt"></button><span id="nd"></span><button id="nx" aria-label="Stop directions"></button></div>
+<section id="sheet"><div id="head"><button id="hb" aria-label="Back"></button><div><h1 id="ht">Kalubowila Hospital</h1><div class="s" id="hs">Unofficial prototype</div></div><button id="sx" aria-label="Show or hide this panel"></button></div><div id="body"></div></section>
+<div id="tools"><button id="bMode"></button><button id="bGps"></button><button id="bEdit"></button><button id="bHide"></button></div>
+<button id="mini" hidden aria-label="Minimap. Tap to zoom."><canvas></canvas></button>
+<div class="stick" id="sm" aria-hidden="true"><b></b></div><div class="stick" id="sl" aria-hidden="true"><b></b></div>
+<div id="near"></div><div id="hint" hidden>WASD to move, drag to look</div><div id="msg" role="status" hidden></div>
+<div id="credit">Unofficial prototype. © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
 <input type="file" id="file" accept=".json" hidden>
-<script src="vendor/three.min.js"></script><script src="vendor/OrbitControls.js"></script><script src="basemap.js"></script><script src="places.js"></script><script src="app.js"></script>
+<script src="vendor/three.min.js"></script><script src="vendor/OrbitControls.js"></script><script src="basemap.js"></script><script src="places.js?v=2"></script><script src="app.js?v=2"></script>
 </body></html>
