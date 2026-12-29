@@ -33,7 +33,7 @@ const site=ring(BASE.site),B=BASE.buildings.map(b=>({id:b.id,roof:b.roof,P:ring(
 for(const b of B){b.bb=box(b.P);let best=-1;const[x0,z0,x1,z1]=b.bb;for(let i=1;i<16;i++)for(let j=1;j<16;j++){const x=x0+(x1-x0)*i/16,z=z0+(z1-z0)*j/16;if(inP(x,z,b.P)){const d=edgeD(x,z,b.P);if(d>best){best=d;b.c=[x,z]}}}if(!b.c)b.c=b.P[0]}
 const byId=Object.fromEntries(B.map(b=>[b.id,b])),others=BASE.others.map(ring),roads=BASE.roads.map(r=>({...r,p:r.pts.map(xz),w:{primary:10,tertiary:7.5,residential:5.5}[r.kind]||4.5}));
 const bus=BASE.busStops[0]?xz(BASE.busStops[0]):[0,120];
-const bname=b=>D.b[b.id]?.name||'Building '+b.id.slice(1);
+const bname=b=>D.b[b.id]?.name||'Building '+b.id;
 // ---------- walking grid
 const G=1.5,sb=box(site),gx=sb[0]-45,gz=sb[1]-45,nx=Math.ceil((sb[2]-sb[0]+90)/G),nz=Math.ceil((sb[3]-sb[1]+90)/G);
 const own=new Int16Array(nx*nz).fill(-1),road=new Uint8Array(nx*nz),ins=new Uint8Array(nx*nz);
@@ -93,7 +93,7 @@ const LB=$('#labels');
 function setLabels(){labels=[];const L=(txt,x,y,z,cls='',far=1e9)=>labels.push({txt,p:new THREE.Vector3(x,y,z),cls,far});
  if(mode=='in'){for(const p of places()){const a=D.at[p.id];if(a?.b==cur.id&&a.f==floor&&a.x!=null)L(p.names[lang],a.x,floor*FH+1.9,a.z,dest?.id==p.id?'end':'')}}
  else{const seen={};for(const r of roads)if(r.name&&!seen[r.name]&&['Hospital Road','De Silva Road','Sri Sunandarama Road'].includes(r.name)){let c=r.p[0];for(const p of r.p)if(Math.hypot(p[0],p[1])<Math.hypot(c[0],c[1]))c=p;seen[r.name]=1;L(r.name,c[0],1,c[1],'road',mode=='walk'?45:500)}
-  for(const b of B){const n=D.b[b.id]?.name,ps=places().filter(p=>D.at[p.id]?.b==b.id),on=dest&&D.at[dest.id]?.b==b.id;if(on)L(dest.names[lang]+', '+fl(D.at[dest.id].f),b.c[0],b.y+3,b.c[1],'end');else if(n||ps.length)L(n||ps.slice(0,2).map(p=>p.names[lang]).join(', ')+(ps.length>2?' +'+(ps.length-2):''),b.c[0],b.y+2,b.c[1],'',mode=='walk'?70:600);else if(!b.roof)L(mode=='walk'?bname(b):b.id.slice(1),b.c[0],b.y+(mode=='walk'?1:0),b.c[1],'id'+(sel==b?' sel':''),mode=='walk'?45:1e9)}
+  for(const b of B){const n=D.b[b.id]?.name,ps=places().filter(p=>D.at[p.id]?.b==b.id),on=dest&&D.at[dest.id]?.b==b.id;if(on)L(dest.names[lang]+', '+fl(D.at[dest.id].f),b.c[0],b.y+3,b.c[1],'end');else if(!b.roof||n||ps.length){const w=ps.slice(0,3).map(p=>p.names[lang]).join(', ')+(ps.length>3?' +'+(ps.length-3):''),k=[n,w].filter(Boolean).join(': ');L(b.id+(k?'  '+k:''),b.c[0],b.y+(mode=='walk'?1:0),b.c[1],'id'+(k?' has':'')+(sel==b?' sel':''),mode=='walk'?60:1e9)}}
   L(start?start.name:t('bus'),...(start?[start.p[0],2.5,start.p[1]]:[bus[0],2.5,bus[1]]),'start')}
  LB.innerHTML=labels.map(l=>`<div class="lb ${l.cls}">${h(l.txt)}</div>`).join('');labels.forEach((l,i)=>l.e=LB.children[i])}
 const V=new THREE.Vector3();function drawLabels(){const w=innerWidth,H=innerHeight;for(const l of labels){V.copy(l.p);const d=V.distanceTo(cam.position);V.project(cam);const ok=V.z<1&&Math.abs(V.x)<1.1&&Math.abs(V.y)<1.1&&d<l.far;l.e.style.visibility=ok?'':'hidden';if(ok)l.e.style.transform=`translate(${((V.x+1)*w/2).toFixed(1)}px,${((1-V.y)*H/2).toFixed(1)}px) translate(-50%,${mode!='fly'?-100:l.cls.startsWith('id')?-50:l.cls=='start'?25:-100}%)`}}
@@ -204,4 +204,7 @@ let last=performance.now();function loop(n){requestAnimationFrame(loop);const dt
  nearBtn();R.render(S,cam);drawLabels()}
 cam.position.set(-150,260,330);orb.target.set(0,0,0);size();setMode('fly');home();requestAnimationFrame(loop);
 window.MAP={B,findPath,get D(){return D},get mode(){return mode},get pos(){return pos},get yaw(){return yaw},get path(){return path},bus};
+// ---------- phones keep old pages for a while: if a newer version is online, load it
+const VER=+(document.querySelector('meta[name=ver]')?.content||0),fresh=async()=>{if(!/^https?:$/.test(location.protocol))return;try{const x=await(await fetch('./?t='+Date.now(),{cache:'no-store'})).text(),v=+(x.match(/name="ver" content="(\d+)"/)||[])[1];if(v>VER&&new URLSearchParams(location.search).get('v')!=v)location.replace('./?v='+v)}catch{}};
+fresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
 }
