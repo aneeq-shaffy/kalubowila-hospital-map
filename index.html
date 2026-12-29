@@ -42,9 +42,10 @@ p{margin:0 0 10px}.s{font-size:14px;color:var(--soft)}
 #nav{position:fixed;z-index:7;left:16px;top:16px;width:380px;min-height:60px;display:flex;align-items:center;gap:6px;background:var(--teal);color:#fff;border-radius:18px;box-shadow:var(--sh);padding:4px 4px 4px 6px}
 #nav button{background:none;color:#fff;border-radius:14px}#nt{flex:1;text-align:left;padding:4px 10px;line-height:1.2;font-size:17px}#nt small{display:block;font-weight:400;font-size:14px}#nd{font-size:22px;font-weight:700;white-space:nowrap}#nx{width:44px;padding:0;display:grid;place-items:center;flex:none}
 #mini{position:fixed;z-index:4;left:20px;bottom:24px;width:190px;height:190px;padding:0;border-radius:50%;border:4px solid #fff;box-shadow:var(--sh);background:#b9cf9b;overflow:hidden}#mini canvas{width:100%;height:100%;display:block}
-.stick{position:fixed;z-index:5;bottom:calc(var(--b) + 8px);width:128px;height:128px;border-radius:50%;background:#10272c4d;border:2px solid #ffffffb3;touch-action:none;display:none}
+.stick{position:fixed;z-index:5;bottom:calc(var(--b) + 8px);width:128px;height:128px;border-radius:50%;background:#10272c4d;border:2px solid #ffffffb3;pointer-events:none;display:none;opacity:.6}.stick.held,.stick.run{opacity:1}
+#lock{position:absolute;left:42px;top:-58px;width:40px;height:40px;border-radius:50%;background:#10272c80;color:#fff;display:grid;place-items:center;opacity:0}#lock svg{width:20px;height:20px}.held #lock{opacity:.7}.run #lock{opacity:1;background:var(--red)}
 .stick b{position:absolute;left:34px;top:34px;width:56px;height:56px;border-radius:50%;background:#fffffff0;box-shadow:0 2px 8px #0005;display:grid;place-items:center;color:var(--teal);pointer-events:none}
-#sm{left:calc(var(--l) + 8px)}#sl{right:calc(var(--r) + 8px)}
+#sm{left:calc(var(--l) + 12px)}
 #near{position:fixed;z-index:4;left:50%;bottom:28px;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - 32px)}#near button{box-shadow:var(--sh)}#near .fl{display:flex;align-items:center;background:#fff;border-radius:12px;box-shadow:var(--sh)}#near .fl button{box-shadow:none;background:none;padding:0;width:46px;display:grid;place-items:center}#near .fl span{font-weight:600;padding:0 2px;font-size:15px}
 #hint{position:fixed;z-index:3;left:50%;bottom:90px;transform:translateX(-50%);background:#10272ccc;color:#fff;border-radius:10px;padding:6px 12px;font-size:14px;white-space:nowrap}
 #labels{position:fixed;inset:0;overflow:hidden;pointer-events:none}
@@ -73,9 +74,9 @@ body.fly #credit{bottom:calc(var(--ph) + 4px)}}
 <section id="sheet"><div id="head"><button id="hb" aria-label="Back"></button><div><h1 id="ht">Kalubowila Hospital</h1><div class="s" id="hs">Unofficial prototype</div></div><button id="sx" aria-label="Show or hide this panel"></button></div><div id="body"></div></section>
 <div id="tools"><button id="bMode"></button><button id="bGps"></button><button id="bEdit"></button><button id="bHide"></button></div>
 <button id="mini" hidden aria-label="Minimap. Tap to zoom."><canvas></canvas></button>
-<div class="stick" id="sm" aria-hidden="true"><b></b></div><div class="stick" id="sl" aria-hidden="true"><b></b></div>
+<div class="stick" id="sm" aria-hidden="true"><b></b><i id="lock"></i></div>
 <div id="near"></div><div id="hint" hidden>WASD to move, drag to look</div><div id="msg" role="status" hidden></div>
 <div id="credit">Unofficial prototype. © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
 <input type="file" id="file" accept=".json" hidden>
-<script src="vendor/three.min.js"></script><script src="vendor/OrbitControls.js"></script><script src="basemap.js"></script><script src="places.js?v=2"></script><script src="app.js?v=2"></script>
+<script src="vendor/three.min.js"></script><script src="vendor/OrbitControls.js"></script><script src="basemap.js"></script><script src="places.js?v=3"></script><script src="app.js?v=3"></script>
 </body></html>
