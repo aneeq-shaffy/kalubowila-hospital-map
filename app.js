@@ -21,7 +21,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch{say('This 
 const change=f=>{undo.push(JSON.stringify(D));f();save();rebuild();render()};
 const places=()=>PLACES.concat(D.custom.map(c=>({id:c.id,cat:'service',key:'',note:'',names:[c.name,c.name,c.name],subs:['','','']})));
 const fl=f=>f?t('floor')+' '+f:t('g');
-let msgT;const say=m=>{const e=$('#msg');e.textContent=m;e.hidden=false;clearTimeout(msgT);msgT=setTimeout(()=>e.hidden=true,4200)};
+let msgT;const say=(m,ms=4200)=>{const e=$('#msg');e.textContent=m;e.hidden=false;clearTimeout(msgT);msgT=setTimeout(()=>e.hidden=true,ms)};
 // ---------- geometry
 const [la0,lo0]=[6.8677,79.8762],KX=111320*Math.cos(la0*Math.PI/180),KZ=110574;
 const xz=p=>[(p[1]-lo0)*KX,-(p[0]-la0)*KZ];
@@ -154,6 +154,7 @@ function drawBig(){if(big.hidden)return;const d=Math.min(2,devicePixelRatio||1),
  const db2=at()?.b;for(const b of B)if(!b.roof){const q=S2(...b.c),n=D.b[b.id]?.name,ps=places().filter(p=>D.at[p.id]?.b==b.id).slice(0,2).map(p=>p.names[lang]).join(', ');{const f=Math.max(11,Math.min(17,5*bk)),s=b.id.slice(1);x.font=`800 ${f}px system-ui`;const w2=x.measureText(s).width+f*.7,h3=f*1.35;x.fillStyle=db2==b.id?'#10272c':'#e5341f';x.strokeStyle='#fff';x.lineWidth=2;x.lineJoin='round';x.beginPath();x.rect(q[0]-w2/2,q[1]-h3/2,w2,h3);x.stroke();x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(s,q[0],q[1]+.5)}if(n||ps)txt(n||ps,q[0],q[1]+Math.max(13,5*bk),'700 12px system-ui',['#10272c','#fff'])}
  for(const l of labels)if(l.cls=='road'){const q=S2(l.p.x,l.p.z);txt(l.txt,q[0],q[1],'600 12px system-ui',['#33474e','#ffffffcc'])}
  const a=at();if(a){const e=byId[a.b]?.c||[a.x,a.z],q=S2(...e);x.fillStyle='#e5341f';x.strokeStyle='#fff';x.lineWidth=2.5;x.beginPath();x.moveTo(q[0],q[1]);x.bezierCurveTo(q[0]-5,q[1]-12,q[0]-14,q[1]-17,q[0]-14,q[1]-28);x.arc(q[0],q[1]-28,14,Math.PI,0);x.bezierCurveTo(q[0]+14,q[1]-17,q[0]+5,q[1]-12,q[0],q[1]);x.fill();x.stroke();x.fillStyle='#fff';x.beginPath();x.arc(q[0],q[1]-28,5,0,7);x.fill()}
+ if(gps){const q=S2(...gps.p);x.beginPath();x.arc(q[0],q[1],Math.max(12,gps.acc*bk),0,7);x.fillStyle='#1a73e82e';x.fill();x.beginPath();x.arc(q[0],q[1],7,0,7);x.fillStyle='#1a73e8';x.fill();x.lineWidth=2.5;x.strokeStyle='#fff';x.stroke()}
  const y=S2(pos.x,pos.z);x.translate(...y);x.rotate(-yaw);x.beginPath();x.moveTo(0,-14);x.lineTo(10,11);x.lineTo(0,5);x.lineTo(-10,11);x.closePath();x.fillStyle='#0a5f68';x.strokeStyle='#fff';x.lineWidth=3;x.lineJoin='round';x.stroke();x.fill()}
 const zoomAt=(f,px,py)=>{const w=bv.clientWidth,H=bv.clientHeight,k=Math.max(.8,Math.min(9,bk*f)),wx=(px-w/2)/bk+bc[0],wz=(py-H/2)/bk+bc[1];bc=[wx-(px-w/2)/k,wz-(py-H/2)/k];bk=k;drawBig()};
 bv.addEventListener('pointerdown',e=>{bv.setPointerCapture(e.pointerId);P2.set(e.pointerId,[e.clientX,e.clientY]);tapd=P2.size==1?{x:e.clientX,y:e.clientY,m:0}:null});
@@ -214,7 +215,19 @@ $('#sx').onclick=()=>{hid=true;if(finding)find(false);if(mode=='fly'&&!edit){des
 $('#lang').onchange=e=>{lang=+e.target.value;document.documentElement.lang=['en','si','ta'][lang];setLabels();render()};
 $('#bMode').onclick=()=>{if(mode!='fly'){setMode('fly');return dest||sel?flyTo(...(sel||byId[at()?.b]||{c:[0,0]}).c,130):home()}if(sel)front(sel);else{walkAt(...from());let m=-1;for(let i=0;i<24;i++){const a=i*Math.PI/12;let d=1;while(d<70&&!blocked(pos.x-Math.sin(a)*d,pos.z-Math.cos(a)*d))d++;const mid=Math.cos(a-Math.atan2(pos.x,pos.z));if(d+mid*12>m){m=d+mid*12;yaw=a}}}};
 $('#bEdit').onclick=()=>{edit=!edit;entFor=null;placing='';sheet(edit||mode=='fly'&&(!hid||!!(dest||sel)));view();rebuild();render()};
-$('#bGps').onclick=()=>{if(!navigator.geolocation)return say('Location is not available here.');say('Finding you...');navigator.geolocation.getCurrentPosition(g=>{const p=xz([g.coords.latitude,g.coords.longitude]);if(cell(...p)<0)return say('You are not at the hospital right now.');start={name:'You, within '+Math.round(g.coords.accuracy)+' m',p};if(dest)route();setLabels();render();if(!dest){setMode('fly');flyTo(...p,80)}},()=>say('Could not get your location.'),{enableHighAccuracy:true,timeout:12000})};
+// ---------- live location: the phone works this out itself, no server involved
+const GG=new THREE.Group();S.add(GG);let watch=null,gps=null,follow=false,told='';
+{const m=add(new THREE.SphereGeometry(1.6,20,14),new THREE.MeshBasicMaterial({color:'#1a73e8',depthTest:false}),GG);m.position.y=1.6;m.renderOrder=6;const c=add(new THREE.CircleGeometry(1,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#1a73e8',transparent:true,opacity:.18,depthWrite:false}),GG);c.position.y=.25;GG.visible=false}
+const once=(k,m)=>{if(told!=k){told=k;say(m,7000)}},stopGps=()=>{if(watch!=null)navigator.geolocation.clearWatch(watch);watch=gps=null;follow=false;told='';GG.visible=false;if(start?.gps)start=null;$('#bGps').setAttribute('aria-pressed',false)};
+function fix(g){const p=xz([g.coords.latitude,g.coords.longitude]),acc=Math.round(g.coords.accuracy),first=!gps;
+ if(cell(...p)<0){const d=Math.hypot(...p);gps=null;GG.visible=false;if(start?.gps)start=null;setLabels();once('far','Location works. You are '+(d>950?(d/1000).toFixed(1)+' km':Math.round(d/10)*10+' m')+' from the hospital, so live tracking starts when you get there.');return}
+ gps={p,acc,h:g.coords.speed>.5&&Number.isFinite(g.coords.heading)?-g.coords.heading*Math.PI/180:null};if(!start||start.gps)start={name:'You',p,gps:true};GG.position.set(p[0],0,p[1]);GG.children[1].scale.setScalar(Math.max(3,Math.min(acc,80)));GG.visible=true;
+ once(acc>35?'weak':'good',acc>35?'Found you, but only to within '+acc+' m. It gets better outdoors.':'Found you, to within '+acc+' m.');
+ if(first){if(mode=='in')leave();if(mode=='walk')follow=true;else if(dest)route();else flyTo(...p,80)}else if(mode=='fly'&&dest&&path&&Math.hypot(path[0][0]-p[0],path[0][1]-p[1])>8)calc();
+ setLabels();render();drawBig()}
+function noFix(e){if(e.code==1){stopGps();say('Location is blocked. If you opened this inside Teams or WhatsApp, open it in Safari or Chrome instead. Then allow location for this site.',11000)}else once('wait'+e.code,'Still looking for you. Check that Location is on in your phone settings, and step outside if you can.')}
+$('#bGps').onclick=()=>{if(!navigator.geolocation||!isSecureContext)return say('This browser cannot share your location. Open the link in Safari or Chrome.',8000);if(watch!=null){if(mode=='walk'&&gps&&!follow){follow=true;return say('Following you again.')}stopGps();setLabels();render();return say('Live location is off.')}
+ say('Finding you. Tap Allow if your phone asks.',9000);$('#bGps').setAttribute('aria-pressed',true);watch=navigator.geolocation.watchPosition(fix,noFix,{enableHighAccuracy:true,maximumAge:2000,timeout:20000})};
 // ---------- loop
 let nearKey='';function nearBtn(){let b=null;if(mode=='walk'&&!tour){let m=5;for(const q of B)if(!q.roof&&pos.x>q.bb[0]-5&&pos.x<q.bb[2]+5&&pos.z>q.bb[1]-5&&pos.z<q.bb[3]+5){const d=edgeD(pos.x,pos.z,q.P);if(d<m){m=d;b=q}}}
  const k=mode+(b?.id||'')+lang+floor;if(k==nearKey)return;nearKey=k;const n=$('#near'),mx2=cur?D.b[cur.id]?.floors||1:1;n.innerHTML=mode=='fly'?'':b?`<button class="go" data-n="in">${h(t('inside'))}: ${h(bname(b))}</button>`:mode=='in'?`<div class="fl"><button data-a="down" aria-label="Down a floor" ${floor?'':'disabled'}>${svg(IC.down)}</button><span>${h(fl(floor))}</span><button data-a="up" aria-label="Up a floor" ${floor>=mx2-1?'disabled':''}>${svg(IC.up)}</button></div><button class="go" data-a="leave">${h(t('out'))}</button>`:'';const q=n.querySelector('[data-n]');if(q)q.onclick=()=>enter(b,at()?.b==b.id?at().f:0)}
@@ -223,14 +236,15 @@ function size(){R.setSize(innerWidth,innerHeight,false);view();ph()}addEventList
 let last=performance.now();function loop(n){requestAnimationFrame(loop);const dt=Math.min(.05,(n-last)/1000);last=n;
  if(mode=='fly'){if(fly){fly.t=Math.min(1,fly.t+dt/1.1);const k=1-(1-fly.t)**3;cam.position.lerpVectors(fly.a,fly.c,k);orb.target.lerpVectors(fly.b,fly.d,k);if(fly.t==1)fly=null}orb.update()}
  else{let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joy[1],s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy[0];yaw+=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*1.9*dt;
-  if(tour&&(f||s))tour=null;
+  if(tour&&(f||s))tour=null;if(f||s||tour||mode!='walk')follow=false;
+  if(follow&&gps){const q=ctr(gps.cell??=nearFree(...gps.p)),k=Math.min(1,dt*1.5);pos.x+=(q[0]-pos.x)*k;pos.z+=(q[1]-pos.z)*k;if(gps.h!=null){let a=gps.h-yaw;a=Math.atan2(Math.sin(a),Math.cos(a));yaw+=a*Math.min(1,dt*2)}}
   if(tour){let go=6*dt;while(go>0&&tour.i<path.length-1){const q=path[tour.i+1],d=Math.hypot(q[0]-pos.x,q[1]-pos.z);if(d<=go){pos.x=q[0];pos.z=q[1];go-=d;tour.i++}else{pos.x+=(q[0]-pos.x)/d*go;pos.z+=(q[1]-pos.z)/d*go;go=0}}
    const done=tour.i>=path.length-1,b=byId[at()?.b],q=done&&b?b.c:path[Math.min(path.length-1,tour.i+5)];let a=Math.atan2(-(q[0]-pos.x),-(q[1]-pos.z))-yaw;a=Math.atan2(Math.sin(a),Math.cos(a));if(done&&!b)tour=null;else if(!(tour.hold>n)){yaw+=a*Math.min(1,dt*3);pitch*=1-Math.min(1,dt*3)}if(done&&Math.abs(a)<.05)tour=null}
   else if(f||s){const l=Math.max(1,Math.hypot(f,s)),v=(mode=='in'?3.2:6)*(keys.ShiftLeft||run?1.7:1)*dt/l,dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*v,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*v,stuck=blocked(pos.x,pos.z);if(stuck||!blocked(pos.x+dx,pos.z))pos.x+=dx;if(stuck||!blocked(pos.x,pos.z+dz))pos.z+=dz}
   cam.position.copy(pos);cam.rotation.set(pitch,yaw,0,'YXZ');drawMini(n)}
  nearBtn();R.render(S,cam);drawLabels()}
 cam.position.set(-150,260,330);orb.target.set(0,0,0);size();setMode('fly');home();requestAnimationFrame(loop);
-window.MAP={B,findPath,get D(){return D},get mode(){return mode},get pos(){return pos},get yaw(){return yaw},get pitch(){return pitch},get dest(){return dest},get path(){return path},bus};
+window.MAP={B,findPath,get D(){return D},get mode(){return mode},get pos(){return pos},get yaw(){return yaw},get pitch(){return pitch},get dest(){return dest},get gps(){return gps},get follow(){return follow},get path(){return path},bus};
 // ---------- phones keep old pages for a while: if a newer version is online, load it
 const fresh=async()=>{if(!/^https?:$/.test(location.protocol))return;try{const x=await(await fetch('./?t='+Date.now(),{cache:'no-store'})).text(),v=+(x.match(/name="ver" content="(\d+)"/)||[])[1];if(v>VER&&new URLSearchParams(location.search).get('v')!=v)location.replace('./?v='+v)}catch{}};
 fresh();document.addEventListener('visibilitychange',()=>{if(!document.hidden)fresh()});
