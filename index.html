@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="ver" content="14">
+<meta name="ver" content="15">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:,"><title>Kalubowila Hospital 3D map</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
@@ -51,11 +51,12 @@ p{margin:0 0 10px}.s{font-size:14px;color:var(--soft)}
 .stick b{position:absolute;left:34px;top:34px;width:56px;height:56px;border-radius:50%;background:#fffffff0;box-shadow:0 2px 8px #0005;display:grid;place-items:center;color:var(--teal);pointer-events:none}
 #sm{left:calc(var(--l) + 12px)}
 #near{position:fixed;z-index:4;left:50%;bottom:28px;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - 32px)}#near button{box-shadow:var(--sh)}#near .fl{display:flex;align-items:center;background:#fff;border-radius:12px;box-shadow:var(--sh)}#near .fl button{box-shadow:none;background:none;padding:0;width:46px;display:grid;place-items:center}#near .fl span{font-weight:600;padding:0 2px;font-size:15px}
-#hint{position:fixed;z-index:3;left:50%;bottom:90px;transform:translateX(-50%);background:#10272ccc;color:#fff;border-radius:10px;padding:6px 12px;font-size:14px;white-space:nowrap}
+#hint{position:fixed;z-index:3;left:50%;top:84px;transform:translateX(-50%);background:#10272ccc;color:#fff;border-radius:10px;padding:6px 12px;font-size:14px;white-space:nowrap}
 #labels{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:none}
 .lb{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;font-weight:700;padding:3px 8px;border-radius:7px;background:#fff;box-shadow:0 2px 6px #0b2c3340;will-change:transform}
 .lb.road{background:none;box-shadow:none;color:#40555c;font-weight:600;text-shadow:0 0 4px #fff,0 0 4px #fff}.lb.id{background:var(--red);color:#fff;padding:0 6px;min-width:26px;text-align:center;font-size:15px;font-weight:800;line-height:22px;border-radius:7px;box-shadow:0 0 0 1.5px #fff,0 2px 5px #0006;z-index:1;white-space:pre}.lb.id.has{max-width:190px;white-space:normal;line-height:1.2;padding:3px 7px}.lb.id.sel{background:#10272c;font-size:18px;line-height:27px;z-index:2}.lb.end{background:var(--red);color:#fff}.lb.start{background:var(--teal);color:#fff}
 #credit{position:fixed;right:10px;bottom:4px;font-size:12px;color:#17333a;z-index:3;text-shadow:0 0 3px #fff,0 0 3px #fff}#credit a{color:inherit}
+#aim{display:none;position:fixed;z-index:3;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #10272c99;pointer-events:none}body.aim #aim{display:block}body.aim #hint{background:#10272c99}
 #msg{position:fixed;z-index:9;left:50%;top:84px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;width:max-content;max-width:88%}
 #big{position:fixed;inset:0;z-index:8;background:#b9cf9b}#big canvas{width:100%;height:100%;display:block;touch-action:none}
 #bh{position:absolute;left:var(--l);right:var(--r);top:var(--t);display:flex;align-items:center;gap:8px;background:#fff;border-radius:18px;box-shadow:var(--sh);padding:4px 4px 4px 18px;max-width:460px}#bt{flex:1;font-weight:700;font-size:17px;line-height:1.2}#bx{background:none;padding:0;width:48px;min-height:48px;display:grid;place-items:center;flex:none}
@@ -84,8 +85,8 @@ body.fly #credit{bottom:calc(var(--ph) + 4px)}}
 <button id="mini" hidden aria-label="Open the map"><canvas></canvas></button>
 <div class="stick" id="sm" aria-hidden="true"><b></b><i id="lock"></i></div>
 <div id="near"></div>
-<div id="big" role="dialog" aria-label="Map" hidden><canvas></canvas><div id="bh"><span id="bt"></span><button id="bx" aria-label="Close map"></button></div><div id="bz"><button id="bz1" aria-label="Zoom in">+</button><button id="bz0" aria-label="Zoom out">−</button></div><div id="bcard" hidden><div id="bn1"></div><div class="s" id="bn2"></div><div class="row"><button class="go" id="bgo"></button><button id="bau"></button><button id="bcl"></button></div></div></div><div id="hint" hidden>WASD to move, drag to look</div><div id="msg" role="status" hidden></div>
+<div id="big" role="dialog" aria-label="Map" hidden><canvas></canvas><div id="bh"><span id="bt"></span><button id="bx" aria-label="Close map"></button></div><div id="bz"><button id="bz1" aria-label="Zoom in">+</button><button id="bz0" aria-label="Zoom out">−</button></div><div id="bcard" hidden><div id="bn1"></div><div class="s" id="bn2"></div><div class="row"><button class="go" id="bgo"></button><button id="bau"></button><button id="bcl"></button></div></div></div><div id="aim"></div><div id="hint" hidden></div><div id="msg" role="status" hidden></div>
 <div id="credit"><span id="ver"></span>Unofficial prototype. © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></div>
 <input type="file" id="file" accept=".json" hidden>
-<script src="vendor/three.min.js"></script><script src="vendor/OrbitControls.js"></script><script src="basemap.js"></script><script src="places.js?v=14"></script><script src="inside.js?v=14"></script><script src="app.js?v=14"></script>
+<script src="vendor/three.min.js"></script><script src="vendor/OrbitControls.js"></script><script src="basemap.js"></script><script src="places.js?v=15"></script><script src="inside.js?v=15"></script><script src="app.js?v=15"></script>
 </body></html>

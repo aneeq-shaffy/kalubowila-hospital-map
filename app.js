@@ -110,16 +110,16 @@ const orb=new THREE.MapControls(cam,$('#c'));Object.assign(orb,{enableDamping:tr
 let yaw=0,pitch=0,joy=[0,0],run=false,fly=null;const keys={},pos=new THREE.Vector3();
 const flyTo=(x,z,d=120)=>{fly={a:cam.position.clone(),b:orb.target.clone(),c:new THREE.Vector3(x-d*.35,d*.75,z+d*.75),d:new THREE.Vector3(x,0,z),t:0};if(matchMedia('(prefers-reduced-motion:reduce)').matches)fly.t=.999};
 const home=()=>{const f=phone()?1.25:1;flyTo(0,10,215*f)};
-function setMode(m){const was=mode;mode=m;tour=null;orb.enabled=m=='fly';cl.toggle('fly',m=='fly');cl.toggle('walk',m!='fly');stopStick();cam.fov=m=='fly'?50:68;if(m!='fly'){fly=null;if(!edit||was=='fly')sheet(false);$('#c').focus({preventScroll:true})}else sheet(!hid||!!(dest||sel||edit));if(m!='in')cur=null;view();drawPath();rebuild();render()}
+function setMode(m){const was=mode;mode=m;tour=null;orb.enabled=m=='fly';cl.toggle('fly',m=='fly');cl.toggle('walk',m!='fly');stopStick();cam.fov=m=='fly'?50:68;if(m!='fly'){fly=null;if(!edit||was=='fly')sheet(false);$('#c').focus({preventScroll:true})}else sheet(!hid||!!(dest||sel||edit));if(m!='in')cur=null;view();drawPath();rebuild();render();if(m=='fly')unlock();else lock();hint()}
 function walkAt(x,z,look){const c=ctr(nearFree(x,z));pos.set(c[0],EYE,c[1]);if(look)yaw=Math.atan2(-(look[0]-c[0]),-(look[1]-c[1]));pitch=0;setMode('walk')}
 function enter(b,f=0){cur=b;floor=f;const a=at(),q=a?.b==b.id&&a.f==f&&a.x!=null;pos.set(b.c[0],f*FH+EYE,b.c[1]);if(q)yaw=Math.atan2(-(a.x-pos.x),-(a.z-pos.z));else{let m=0;for(const p of b.P){const d=Math.hypot(p[0]-pos.x,p[1]-pos.z);if(d>m){m=d;yaw=Math.atan2(-(p[0]-pos.x),-(p[1]-pos.z))}}}pitch=-.04;sel=b;setMode('in');if(IN){pos.x=IN.start[0];pos.z=IN.start[1];if(!q)yaw=Math.atan2(-(IN.look[0]-pos.x),-(IN.look[1]-pos.z))}}
-const front=b=>{const p=findPath(bus,b);walkAt(...(p?p[Math.max(0,p.length-9)]:b.c),b.c)};
-function leave(){front(cur)}
+const front=(b,n=9)=>{const p=findPath(bus,b);walkAt(...(p?p[Math.max(0,p.length-n)]:b.c),b.c)};
+function leave(){front(cur,3)}
 const blocked=(x,z)=>{if(mode=='in')return!inP(x,z,cur.P)||edgeD(x,z,cur.P)<.35||!!IN?.hit(x,z);for(const b of B)if(!b.roof&&x>b.bb[0]-1&&x<b.bb[2]+1&&z>b.bb[1]-1&&z<b.bb[3]+1&&(inP(x,z,b.P)||edgeD(x,z,b.P)<.4))return true;const k=cell(x,z);return k<0||own[k]==9999};
 // ---------- pointer
 const cv=$('#c'),ray=new THREE.Raycaster();let dn=null;
 const isT=e=>{if(e.pointerType=='touch'&&!cl.contains('touch')){cl.add('touch')}};addEventListener('pointerdown',isT,true);if(matchMedia('(pointer:coarse)').matches)cl.add('touch');
-cv.addEventListener('pointerdown',e=>{if(document.activeElement==$('#q'))$('#q').blur();if(mode!='fly'&&e.pointerType=='touch'&&!stk&&e.clientX<innerWidth*.45&&e.clientY>innerHeight*.3)return grab(e);if(mode=='fly'&&!e.isPrimary){dn=null;return}if(mode!='fly'&&dn)return;dn={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,m:0};fly=null;if(mode!='fly')cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointerdown',e=>{if(document.activeElement==$('#q'))$('#q').blur();if(locked())return;if(e.pointerType=='mouse'&&e.button==0&&mode!='fly'&&!edit)lock();if(mode!='fly'&&e.pointerType=='touch'&&!stk&&e.clientX<innerWidth*.45&&e.clientY>innerHeight*.3)return grab(e);if(mode=='fly'&&!e.isPrimary){dn=null;return}if(mode!='fly'&&dn)return;dn={id:e.pointerId,x:e.clientX,y:e.clientY,lx:e.clientX,ly:e.clientY,m:0};fly=null;if(mode!='fly')cv.setPointerCapture(e.pointerId)});
 for(const n of['pointercancel','lostpointercapture'])cv.addEventListener(n,e=>{if(stk?.id==e.pointerId)stopStick();if(dn?.id==e.pointerId&&n=='pointercancel')dn=null});
 cv.addEventListener('pointermove',e=>{if(stk?.id==e.pointerId)return push(e);if(!dn||dn.id!=e.pointerId)return;dn.m=Math.max(dn.m,Math.hypot(e.clientX-dn.x,e.clientY-dn.y));if(mode!='fly'){if(tour)tour.hold=performance.now()+1500;const g=e.pointerType=='touch'?-.0065:-.0045;yaw+=(e.clientX-dn.lx)*g;pitch=Math.max(-1.2,Math.min(1.2,pitch+(e.clientY-dn.ly)*g*.8))}dn.lx=e.clientX;dn.ly=e.clientY});
 cv.addEventListener('pointerup',e=>{let d=dn;if(stk?.id==e.pointerId){d=stk;letGo();if(performance.now()-d.t>300)return}else{if(!d||d.id!=e.pointerId)return;dn=null}if(d.m>7)return;ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam);
@@ -127,6 +127,13 @@ cv.addEventListener('pointerup',e=>{let d=dn;if(stk?.id==e.pointerId){d=stk;letG
  if(entFor){const p=ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),0),new THREE.Vector3());if(p){const c=ctr(nearFree(p.x,p.z)),b=entFor;entFor=null;change(()=>D.ent.push({b:b.id,x:c[0],z:c[1]}));say('Entrance marked.')}return}
  const q=ray.intersectObjects(BG.children).find(i=>i.object.userData.b);sel=q?q.object.userData.b:null;if(sel){dest=null;clearPath()}if(sel){if(finding)find(false);sheet(true)}else sheet(mode=='fly'&&(!hid||edit));view();rebuild();render()});
 addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;keys[e.code]=1;if(mode!='fly'&&/^(Arrow|Space)/.test(e.code)&&e.target==cv)e.preventDefault()});addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+// desktop: the mouse is locked to the view, like a first-person shooter. Esc gives the cursor back, a click takes it again
+const locked=()=>document.pointerLockElement==cv,mouse=matchMedia('(any-hover:hover) and (any-pointer:fine)'),unlock=()=>{if(locked())document.exitPointerLock()};
+const lock=()=>{if(mode=='fly'||edit||locked()||cl.contains('touch')||!mouse.matches||!cv.requestPointerLock)return;try{cv.requestPointerLock()?.catch?.(()=>{})}catch{}};
+document.addEventListener('pointerlockchange',()=>{const on=locked();cl.toggle('aim',on);dn=null;if(!on)for(const k in keys)keys[k]=0;hint()});
+document.addEventListener('mousemove',e=>{if(!locked()||Math.abs(e.movementX)>400||Math.abs(e.movementY)>400)return;if(tour)tour.hold=performance.now()+1500;yaw-=e.movementX*.0022;pitch=Math.max(-1.4,Math.min(1.4,pitch-e.movementY*.0022))});
+addEventListener('keydown',e=>{if(mode=='fly'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||!big.hidden||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const s={KeyE:'[data-n],[data-a=leave]',KeyR:'[data-a=up]',KeyF:'[data-a=down]'}[e.code],b=s&&$('#near').querySelector(s);if(b&&!b.disabled)b.click()});
+const hint=()=>{const e=$('#hint');if(e)e.textContent=locked()?'WASD move, Shift run, E enter or leave'+(mode=='in'?', R and F change floor':'')+', M map, Esc cursor':edit?'WASD to move, drag to look':'Click to look around with the mouse'};
 const se=$('#sm'),knob=se.firstElementChild,lockE=$('#lock');let stk=null;knob.innerHTML=svg(IC.move);lockE.innerHTML=svg(IC.lock);
 const knobAt=(x,y)=>knob.style.transform=x||y?`translate(${x}px,${y}px)`:'',mark2=()=>{se.classList.toggle('run',run);se.classList.toggle('held',!!stk)};
 function stopStick(){stk=null;joy=[0,0];run=false;se.style.transform='';knobAt(0,0);mark2()}
@@ -150,7 +157,7 @@ function drawMini(now){const c=mc.clientWidth,d=Math.min(2,devicePixelRatio||1);
  if(path&&now>leftT){leftT=now+250;let bi=0,m=1e9;path.forEach((p,i)=>{const q=Math.hypot(p[0]-pos.x,p[1]-pos.z);if(q<m){m=q;bi=i}});if(m>9&&mode=='walk'&&!tour&&now>reT){reT=now+2000;const old=path;if(!calc()){path=old;drawPath()}return}const te=$('#turn');if(te&&mode=='walk'){const x2=turnText(bi);if(te.textContent!=x2)te.textContent=x2}let l=m;for(let i=bi+1;i<path.length;i++)l+=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);const tx=mode=='in'||l<6?t('near'):Math.max(5,Math.round(l/5)*5)+' m';if(tx!=left){left=tx;$('#nd').textContent=tx;$('#nd').style.fontSize=tx.length>7?'14px':''}}}
 // ---------- big map: tap to drop a pin
 const big=$('#big'),bv=$('#big canvas'),bx=bv.getContext('2d'),P2=new Map();let bc=[0,0],bk=2,tapd=null;
-function openBig(){big.hidden=false;const w=bv.clientWidth,H=bv.clientHeight;bk=Math.min(w/265,(H-230)/275);bc=[(sb[0]+sb[2])/2,(sb[1]+sb[3])/2+12/bk];bigUI()}
+function openBig(){unlock();big.hidden=false;const w=bv.clientWidth,H=bv.clientHeight;bk=Math.min(w/265,(H-230)/275);bc=[(sb[0]+sb[2])/2,(sb[1]+sb[3])/2+12/bk];bigUI()}
 const closeBig=()=>{big.hidden=true;P2.clear();$('#c').focus({preventScroll:true})};
 function bigUI(){const a=at();$('#bt').textContent=dest&&path?dest.names[lang]:t('tapm');$('#bcard').hidden=!(dest&&path);if(dest&&path){$('#bn1').textContent=dest.names[lang];$('#bn2').textContent=Math.max(5,Math.round(path.len/5)*5)+' m. '+t('chk');$('#bgo').textContent=t('go');$('#bau').textContent=t('walk');$('#bcl').textContent=t('clr')}drawBig()}
 function drawBig(){if(big.hidden)return;const d=Math.min(2,devicePixelRatio||1),w=bv.clientWidth,H=bv.clientHeight,x=bx;bv.width=w*d;bv.height=H*d;x.setTransform(d,0,0,d,0,0);x.fillStyle='#b9cf9b';x.fillRect(0,0,w,H);x.translate(w/2,H/2);x.scale(bk,bk);x.translate(-bc[0],-bc[1]);paintMap(x);
@@ -169,7 +176,7 @@ bv.addEventListener('pointerup',e=>{P2.delete(e.pointerId);const q=tapd;tapd=nul
 bv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(Math.exp(-e.deltaY*.0015),e.clientX,e.clientY)},{passive:false});
 $('#bz1').onclick=()=>zoomAt(1.5,bv.clientWidth/2,bv.clientHeight/2);$('#bz0').onclick=()=>zoomAt(1/1.5,bv.clientWidth/2,bv.clientHeight/2);$('#bx').innerHTML=svg(IC.x);$('#bx').onclick=()=>closeBig();
 $('#bgo').onclick=()=>{closeBig();if(mode=='in')leave();calc();if(path?.length>3){const p=path[3];pos.x=path[0][0];pos.z=path[0][1];yaw=Math.atan2(-(p[0]-pos.x),-(p[1]-pos.z));pitch=0}sheet(false);render()};$('#bau').onclick=()=>{closeBig();if(mode=='in')leave();calc();act.tour();sheet(false);render()};$('#bcl').onclick=()=>{act.back();bigUI()};
-addEventListener('keydown',e=>{if(e.key=='Escape'&&!big.hidden)closeBig();if(e.code=='KeyM'&&mode!='fly'&&!/INPUT|SELECT/.test(e.target.tagName))big.hidden?openBig():closeBig()});addEventListener('resize',()=>drawBig());
+addEventListener('keydown',e=>{if(e.key=='Escape'&&!big.hidden)closeBig();if(e.code=='KeyM'&&mode!='fly'&&!/INPUT|SELECT/.test(e.target.tagName)){if(big.hidden)openBig();else{closeBig();lock()}}});addEventListener('resize',()=>drawBig());
 $('#mini').onclick=()=>openBig();
 // ---------- route
 const from=()=>mode!='fly'?[pos.x,pos.z]:start?start.p:bus;
@@ -215,12 +222,12 @@ const act={
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act[b.dataset.a](b.dataset.v)});
 body.addEventListener('change',e=>{const i=e.target.id;if(i=='bn'||i=='bf'){const n=$('#bn').value.trim(),f=+$('#bf').value||0;change(()=>D.b[sel.id]={base:D.b[sel.id]?.base||0,name:n,floors:Math.min(20,Math.max(0,f|0))})}if(i=='pl')placing=e.target.value});
 $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!d.at)throw 0;change(()=>D=clean(d));say('Survey loaded.')}catch{say('That file is not a survey export.')}};
-$('#q').onfocus=()=>{if(!finding){find(true);render()}};$('#q').oninput=e=>{filter=e.target.value.trim();render();body.scrollTop=0};$('#q').onkeydown=e=>{if(e.key=='Enter'){const p=filter&&search()[0];if(p)act.open(p.id)}if(e.key=='Escape')closeFind()};
+$('#q').onfocus=()=>{unlock();if(!finding){find(true);render()}};$('#q').oninput=e=>{filter=e.target.value.trim();render();body.scrollTop=0};$('#q').onkeydown=e=>{if(e.key=='Enter'){const p=filter&&search()[0];if(p)act.open(p.id)}if(e.key=='Escape')closeFind()};
 const closeFind=()=>{find(false);sheet(mode=='fly'?!hid||!!(dest||sel||edit):!!(dest&&!path||sel));view();render()};$('#qb').onclick=()=>finding?closeFind():$('#q').focus();$('#qx').onclick=()=>{$('#q').value=filter='';$('#q').focus();render()};$('#qx').innerHTML=$('#nx').innerHTML=svg(IC.x);
 $('#sx').onclick=()=>{hid=true;if(finding)find(false);if(mode=='fly'&&!edit){dest=sel=null;clearPath();rebuild()}sheet(false);render()};$('#bHide').onclick=()=>{if(finding)find(false);cl.toggle('clean');render()};$('#hb').onclick=()=>act.back();$('#nx').onclick=()=>act.back();$('#nt').onclick=()=>{sheet(true);render()};
 $('#lang').onchange=e=>{lang=+e.target.value;document.documentElement.lang=['en','si','ta'][lang];setLabels();render()};
 $('#bMode').onclick=()=>{if(mode!='fly'){setMode('fly');return dest||sel?flyTo(...(sel||byId[at()?.b]||{c:[0,0]}).c,130):home()}if(sel)front(sel);else{walkAt(...from());let m=-1;for(let i=0;i<24;i++){const a=i*Math.PI/12;let d=1;while(d<70&&!blocked(pos.x-Math.sin(a)*d,pos.z-Math.cos(a)*d))d++;const mid=Math.cos(a-Math.atan2(pos.x,pos.z));if(d+mid*12>m){m=d+mid*12;yaw=a}}}};
-$('#bEdit').onclick=()=>{edit=!edit;entFor=null;placing='';sheet(edit||mode=='fly'&&(!hid||!!(dest||sel)));view();rebuild();render()};
+$('#bEdit').onclick=()=>{edit=!edit;unlock();hint();entFor=null;placing='';sheet(edit||mode=='fly'&&(!hid||!!(dest||sel)));view();rebuild();render()};
 // ---------- live location: the phone works this out itself, no server involved
 const GG=new THREE.Group();S.add(GG);let watch=null,gps=null,follow=false,told='',auto=false;
 {const m=add(new THREE.SphereGeometry(1.6,20,14),new THREE.MeshBasicMaterial({color:'#1a73e8',depthTest:false}),GG);m.position.y=1.6;m.renderOrder=6;const c=add(new THREE.CircleGeometry(1,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#1a73e8',transparent:true,opacity:.18,depthWrite:false}),GG);c.position.y=.25;GG.visible=false}
